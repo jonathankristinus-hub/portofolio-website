@@ -1,0 +1,257 @@
+---
+import Tool from '../../layouts/Tool.astro';
+import FitInput from '../../components/FitInput.astro';
+import { utmFields, starters } from '../../lib/utm.js';
+const groups = [
+  { name: 'Wajib diisi', fields: utmFields.filter((f) => f.required) },
+  { name: 'Opsional', fields: utmFields.filter((f) => !f.required) },
+];
+---
+<Tool slug="utm-builder">
+  <div class="bench">
+    <form id="form" autocomplete="off">
+      <div class="field">
+        <label for="url">Alamat halaman tujuan</label>
+        <FitInput id="url" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="Halaman yang dibuka setelah tautan diklik. Contoh: https://situsanda.com/promo/" />
+        <p class="note" id="url-note" role="status" hidden></p>
+      </div>
+      <div>
+        <p class="legend" id="starter-label">Isi cepat untuk</p>
+        <div class="chips" role="group" aria-labelledby="starter-label">
+          {starters.map((s, i) => <button type="button" data-starter={i}>{s.name}</button>)}
+        </div>
+      </div>
+      {groups.map((g) => (
+        <fieldset>
+          <legend>{g.name}</legend>
+          {g.fields.map((f) => (
+            <div class="field" data-field={f.key}>
+              <label for={f.key}>{f.name} <span class="prop">{f.key}</span></label>
+              <FitInput id={f.key} name={f.key} autocapitalize="off" spellcheck="false" placeholder={f.hint} />
+              {f.hidden && <p class="small muted">Belum tampil di laporan Google Analytics 4, tetapi tetap terbawa di tautannya.</p>}
+            </div>
+          ))}
+        </fieldset>
+      ))}
+    </form>
+
+    <div class="output">
+      <h2>Tautan Anda</h2>
+      <p class="link-box" id="link" tabindex="0" aria-label="Tautan dengan UTM"></p>
+      <p id="state" aria-live="polite"></p>
+      <div class="actions">
+        <button class="button" type="button" id="copy">Salin tautan</button>
+        <button class="button ghost" type="button" id="save">Simpan ke daftar</button>
+        <button class="link" type="button" id="reset">Kosongkan kolom</button>
+      </div>
+      <p class="status" id="status" role="status"></p>
+
+      <div class="channel" id="channel" hidden>
+        <h3 id="channel-name"></h3>
+        <p id="channel-note"></p>
+      </div>
+
+      <div class="options">
+        <label class="check"><input type="checkbox" id="lower" checked /> Ubah semua huruf menjadi huruf kecil</label>
+        <div class="field space"><label for="space">Spasi diganti dengan</label>
+          <select id="space"><option value="-">Tanda hubung (-)</option><option value="_">Garis bawah (_)</option><option value=" ">Tetap spasi (%20)</option></select></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="saved" id="saved" hidden>
+    <div class="saved-head">
+      <div><h2 id="saved-title"></h2><p class="muted">Daftar ini hanya tersimpan di browser yang sedang Anda pakai.</p></div>
+      <div class="actions">
+        <button class="button" type="button" id="xlsx">Unduh Excel</button>
+        <button class="button ghost" type="button" id="csv">Unduh CSV</button>
+        <button class="link" type="button" id="wipe">Hapus semua</button>
+      </div>
+    </div>
+    <ul id="rows"></ul>
+  </div>
+
+  <Fragment slot="notes">
+    <h2>Supaya laporannya tidak berantakan</h2>
+    <p>Analitik membedakan huruf besar dan kecil, jadi "Instagram" dan "instagram" tercatat sebagai dua sumber. Sepakati satu ejaan dengan tim, lalu pakai terus.</p>
+    <p>Jangan pasang UTM di tautan antarhalaman situs Anda sendiri. Sumber asli pengunjung bisa tertimpa, dan laporannya seolah-olah mereka datang dari menu atau banner Anda.</p>
+    <p>UTM terlihat oleh siapa pun yang membuka tautannya, jadi jangan menaruh nama, email, atau nomor telepon pelanggan di sana. Untuk iklan Google, aktifkan juga auto-tagging di Google Ads.</p>
+    <p class="small muted">Perkiraan channel mengikuti aturan <a href="https://support.google.com/analytics/answer/9756891">default channel group Google Analytics 4</a>. Google punya daftar situs yang jauh lebih panjang, jadi hasil di laporan bisa berbeda untuk sumber yang jarang dipakai.</p>
+  </Fragment>
+</Tool>
+
+<script>
+  import { utmFields, starters, buildUtm, readUtm, readUrl, guessChannel } from '../../lib/utm.js';
+  import { toXlsx, toCsv } from '../../lib/spreadsheet.js';
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
+  const url = $<HTMLTextAreaElement>('url'), lower = $<HTMLInputElement>('lower'), space = $<HTMLSelectElement>('space');
+  const input = (key: string) => $<HTMLTextAreaElement>(key);
+  const names = Object.fromEntries(utmFields.map((f) => [f.key, f.name]));
+  const values = () => Object.fromEntries(utmFields.map((f) => [f.key, input(f.key).value]));
+  const build = () => buildUtm(url.value, values(), { lower: lower.checked, space: space.value });
+  const ready = (b = build()) => Boolean(b.link) && !b.missing.length;
+  let focused = '', quiet = 0;
+  const say = (text: string) => { $('status').textContent = text; clearTimeout(quiet); quiet = window.setTimeout(() => ($('status').textContent = ''), 6000); };
+  let pressing = false;
+  addEventListener('pointerdown', () => { pressing = true; }, true);
+  for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { pressing = false; }, true);
+  // Pesan ini menggeser isi di bawahnya, jadi tunggu sampai klik selesai supaya tombolnya tidak luput.
+  const note = (text: string, bad = false) => { if (pressing) addEventListener('pointerup', () => setTimeout(() => show(text, bad)), { once: true }); else show(text, bad); };
+  const show = (text: string, bad: boolean) => { $('url-note').textContent = text; $('url-note').hidden = !text; $('url-note').classList.toggle('bad', bad); };
+
+  function draw() {
+    const b = build(), box = $('link');
+    if (b.link) {
+      box.replaceChildren(el('span', b.base), ...b.parts.map((p) => { const s = el('span', p.text, 'part'); s.dataset.part = p.key; return s; }), el('span', b.hash));
+    } else if (b.params.length) box.replaceChildren(el('span', 'https://...', 'blank'), ...b.params.map(([k, v], i) => { const s = el('span', `${i ? '&' : '?'}${k}=${encodeURIComponent(v)}`, 'part'); s.dataset.part = k; return s; }));
+    else box.replaceChildren(el('span', 'Tautannya tersusun di sini sambil Anda mengisi kolom.', 'blank'));
+    box.querySelectorAll<HTMLElement>('.part').forEach((p) => p.classList.toggle('active', p.dataset.part === focused));
+    const todo = [...(b.link ? [] : ['alamat halaman']), ...b.missing.map((k) => names[k])];
+    $('state').textContent = todo.length ? `Belum diisi: ${todo.join(', ')}.` : 'Siap dipakai.';
+    $('state').className = todo.length ? 'todo' : 'done';
+    const get = (k: string) => b.params.find(([key]) => key === k)?.[1] ?? '';
+    const channel = guessChannel(get('utm_source'), get('utm_medium'), get('utm_campaign'));
+    $('channel').hidden = !channel;
+    if (channel) {
+      $('channel-name').textContent = channel === 'Unassigned' ? 'Tidak masuk channel mana pun' : `Masuk channel ${channel}`;
+      $('channel-note').textContent = channel === 'Unassigned'
+        ? `Google Analytics 4 tidak mengenali medium "${get('utm_medium')}", jadi kunjungannya tercatat sebagai Unassigned. Pakai medium yang umum seperti social, email, cpc, atau referral, atau buat channel group sendiri.`
+        : 'Perkiraan pengelompokan di Google Analytics 4, dibaca dari source dan medium.';
+    }
+  }
+
+  // Tautan yang sudah ber-UTM dibongkar ke kolomnya masing-masing.
+  function unpack() {
+    const raw = url.value.trim();
+    if (!raw) return note('');
+    const parsed = readUrl(raw);
+    if (!parsed) return note('Alamatnya belum benar. Contoh: https://situsanda.com/promo/', true);
+    const found = readUtm(raw);
+    const keys = Object.keys(found);
+    if (!keys.length) return note('');
+    for (const k of keys) input(k).value = found[k];
+    url.value = buildUtm(raw, {}).link;
+    note('UTM di tautan ini sudah dipindahkan ke kolomnya. Ubah yang perlu saja.');
+  }
+  $('form').addEventListener('input', draw);
+  $('form').addEventListener('submit', (e) => e.preventDefault());
+  $('form').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+  url.addEventListener('change', () => { unpack(); draw(); });
+  url.addEventListener('paste', () => setTimeout(() => { unpack(); draw(); }));
+  url.addEventListener('input', () => note(''));
+  $('form').addEventListener('focusin', (e) => { focused = (e.target as HTMLElement).closest<HTMLElement>('[data-field]')?.dataset.field ?? ''; draw(); });
+  for (const c of [lower, space]) c.addEventListener('change', draw);
+  let last: Record<string, string> = {};
+  document.querySelectorAll<HTMLElement>('[data-starter]').forEach((button) => button.addEventListener('click', () => {
+    const { name, ...preset } = starters[Number(button.dataset.starter)] as Record<string, string>;
+    // Sisa isian cepat sebelumnya dibuang, ketikan pengunjung dibiarkan.
+    for (const [k, v] of Object.entries(last)) if (input(k).value === v) input(k).value = '';
+    for (const [k, v] of Object.entries(preset)) input(k).value = v;
+    last = preset;
+    draw();
+    say(`Kolom terisi untuk ${name}. Semuanya masih bisa diubah.`);
+  }));
+  $('reset').addEventListener('click', () => { $<HTMLFormElement>('form').reset(); last = {}; note(''); draw(); url.focus(); });
+
+  function missing() {
+    const b = build();
+    if (ready(b)) return false;
+    const first = b.link ? b.missing[0] : 'url';
+    say($('state').textContent!);
+    $(first).focus();
+    return true;
+  }
+  async function copy(text: string) {
+    try { await navigator.clipboard.writeText(text); say('Tautan tersalin.'); }
+    catch { getSelection()!.selectAllChildren($('link')); say('Browser menolak menyalin. Blok tautannya, lalu tekan Ctrl+C.'); }
+  }
+  $('copy').addEventListener('click', () => { if (!missing()) copy(build().link); });
+
+  type Row = { link: string; page: string; params: [string, string][] };
+  const KEY = 'utm-links';
+  let rows: Row[] = [];
+  try {
+    const kept = JSON.parse(localStorage.getItem(KEY) ?? '[]');
+    if (Array.isArray(kept)) rows = kept.filter((r) => typeof r?.link === 'string' && typeof r.page === 'string' && Array.isArray(r.params));
+  } catch { /* penyimpanan dimatikan, daftar tetap jalan selama halaman terbuka */ }
+  function list() {
+    try { localStorage.setItem(KEY, JSON.stringify(rows)); } catch { /* lihat di atas */ }
+    $('saved').hidden = !rows.length;
+    $('saved-title').textContent = `${rows.length} tautan tersimpan`;
+    $('rows').replaceChildren(...rows.map((r, i) => {
+      const li = el('li'), box = el('div'), get = (k: string) => r.params.find(([key]) => key === k)?.[1] ?? '';
+      box.append(el('b', get('utm_campaign')), el('span', `${get('utm_source')} / ${get('utm_medium')}`), el('p', r.link));
+      const button = (text: string, run: () => void) => { const b = el('button', text, 'link') as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-label', `${text} tautan ${i + 1}`); b.addEventListener('click', run); return b; };
+      const act = el('div', '', 'acts');
+      const c = button('Salin', async () => { try { await navigator.clipboard.writeText(r.link); c.textContent = 'Tersalin'; setTimeout(() => (c.textContent = 'Salin'), 2000); } catch { c.textContent = 'Gagal menyalin'; } });
+      act.append(c, button('Hapus', () => { rows = rows.filter((x) => x !== r); list(); }));
+      li.append(box, act);
+      return li;
+    }));
+  }
+  $('save').addEventListener('click', () => {
+    if (missing()) return;
+    const b = build();
+    if (rows.some((r) => r.link === b.link)) return say('Tautan ini sudah ada di daftar.');
+    rows.push({ link: b.link, page: b.base!, params: b.params as [string, string][] });
+    list();
+    say('Tersimpan di daftar bawah.');
+  });
+  $('wipe').addEventListener('click', () => { rows = []; list(); });
+  const table = () => [['No', 'Tautan', 'Halaman tujuan', ...utmFields.map((f) => f.key)], ...rows.map((r, i) => [i + 1, r.link, r.page, ...utmFields.map((f) => r.params.find(([k]) => k === f.key)?.[1] ?? '')])];
+  function download(data: BlobPart, type: string, name: string) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data], { type }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  }
+  $('xlsx').addEventListener('click', () => download(toXlsx([{ name: 'Tautan UTM', rows: table(), widths: [6, 80, 42, ...utmFields.map(() => 22)], filter: true }]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'tautan-utm.xlsx'));
+  $('csv').addEventListener('click', () => download(toCsv(table()), 'text/csv;charset=utf-8', 'tautan-utm.csv'));
+  list();
+  draw();
+</script>
+
+<style>
+  .bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; }
+  form { display: grid; gap: 28px; }
+  fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 20px; }
+  legend { padding: 0; margin-bottom: 14px; font-size: 1.35rem; font-weight: 700; }
+  .prop { margin-left: 4px; font: 400 0.84rem ui-monospace, Consolas, monospace; color: var(--ink-soft); }
+  .note { color: #1c6b45; }
+  .note.bad { color: #b01f42; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chips button { min-height: 42px; padding: 5px 15px; border: 1.5px solid #8281b5; border-radius: 999px; background: #fff; cursor: pointer; }
+  .chips button:hover { border-color: var(--indigo); color: var(--indigo-deep); }
+
+  .output { position: sticky; top: 20px; }
+  h2 { font-size: 1.7rem; }
+  .link-box { margin: 14px 0 12px; padding: 22px 24px; border-radius: 14px; background: var(--ink); color: #e9e9ff; font: 15px/1.75 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; min-height: 128px; }
+  .link-box :global(.blank) { color: #b9b8e6; }
+  .link-box :global(.part) { color: #8fe6f5; }
+  .link-box :global(.active) { background: var(--cyan); color: var(--ink); }
+  .todo { color: #80510a; }
+  .done { color: #1c6b45; font-weight: 600; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 16px; }
+  .link, .saved :global(.link) { padding: 6px 0; border: 0; background: none; color: var(--indigo); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; cursor: pointer; }
+  .status { min-height: 1.6em; margin: 8px 0; font-weight: 600; color: #1c6b45; }
+  .channel { padding: 18px 0; border-top: 1px solid var(--line); }
+  .channel h3 { font-size: 1.25rem; margin-bottom: 4px; }
+  .options { display: grid; gap: 16px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .check { display: flex; gap: 10px; align-items: center; cursor: pointer; }
+  .check input { width: 20px; height: 20px; accent-color: var(--indigo); flex: none; }
+  .space { grid-template-columns: auto minmax(0, 230px); align-items: center; gap: 14px; justify-content: start; }
+  .space select { min-height: 46px; }
+
+  .saved { margin-top: 64px; }
+  .saved-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px 32px; }
+  .saved ul { list-style: none; margin: 20px 0 0; padding: 0; }
+  .saved :global(li) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .saved :global(li b) { margin-right: 14px; overflow-wrap: anywhere; }
+  .saved :global(li span) { color: var(--ink-soft); overflow-wrap: anywhere; }
+  .saved :global(li p) { font: 0.88rem/1.6 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; margin-top: 4px; }
+  .saved :global(.acts) { display: flex; gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .bench { grid-template-columns: minmax(0, 1fr); gap: 44px; } .output { position: static; } }
+  @media (max-width: 560px) { .saved :global(li) { grid-template-columns: minmax(0, 1fr); gap: 4px; } .space { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
+</style>

@@ -1,0 +1,17 @@
+---
+import { crumbsFor } from '../lib/site-crumbs.js';
+const { title, lead } = Astro.props;
+const crumbs = await crumbsFor(Astro.url.pathname);
+---
+<div class="page-head">
+  <div class="wrap">
+    <nav aria-label="Jejak halaman">
+      <ol class="crumbs">
+        {crumbs.map(([name, path]) => <li>{path ? <a href={path}>{name}</a> : <span aria-current="page">{name}</span>}</li>)}
+      </ol>
+    </nav>
+    <h1>{title}</h1>
+    {lead && <p>{lead}</p>}
+    <slot />
+  </div>
+</div>

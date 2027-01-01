@@ -1,0 +1,43 @@
+---
+import { jobs } from '../data/site.js';
+const month = (s) => { const [y, m] = s.split('-').map(Number); return y * 12 + m - 1; };
+const now = new Date();
+const start = 2021 * 12 + 6;
+const end = now.getFullYear() * 12 + now.getMonth() + 1;
+const span = end - start;
+const years = [];
+for (let y = 2022; y * 12 < end - 3; y++) years.push(y);
+const pos = (m) => ((m - start) / span) * 100;
+---
+<ol class="timeline">
+  {jobs.map((j) => {
+    const a = month(j.start);
+    const b = j.end ? month(j.end) + 1 : end;
+    return (
+      <li>
+        <div class="lane" aria-hidden="true">
+          {years.map((y) => <i style={`left:${pos(y * 12)}%`}></i>)}
+          <span class:list={['span', { now: !j.end }]} style={`left:${pos(a)}%;width:${pos(b) - pos(a)}%`}></span>
+        </div>
+        <div class="job">
+          <div><h3>{j.company}</h3><p class="muted">{j.role}<br />{j.period}</p></div>
+          <ul>{j.points.map((p) => <li>{p}</li>)}</ul>
+        </div>
+      </li>
+    );
+  })}
+</ol>
+<div class="axis" aria-hidden="true">{years.map((y) => <span style={`left:${pos(y * 12)}%`}>{y}</span>)}</div>
+<style>
+  .timeline > li { padding-bottom: 30px; }
+  .lane { position: relative; height: 40px; background: var(--mist); }
+  .lane i { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
+  .span { position: absolute; top: 10px; height: 20px; background: var(--indigo); border-radius: 4px; }
+  .span.now { border-radius: 4px 0 0 4px; }
+  .job { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px 40px; padding-top: 14px; }
+  .job ul li { position: relative; padding-left: 20px; }
+  .job ul li::before { content: ''; position: absolute; left: 0; top: 0.72em; width: 8px; height: 2px; background: var(--indigo); }
+  .axis { position: relative; height: 28px; border-top: 1px solid var(--line); font-size: 0.9rem; color: var(--ink-soft); }
+  .axis span { position: absolute; top: 4px; padding-left: 6px; }
+  @media (max-width: 640px) { .job { grid-template-columns: minmax(0, 1fr); } }
+</style>

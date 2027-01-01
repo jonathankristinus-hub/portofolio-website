@@ -1,0 +1,59 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import { ids } from '../../lib/schema.js';
+export async function getStaticPaths() {
+  return (await getCollection('articles')).map((article) => ({ params: { slug: article.id }, props: { article } }));
+}
+const { article } = Astro.props;
+const { data } = article;
+const { Content, headings } = await render(article);
+const iso = (d) => d.toISOString().slice(0, 10);
+const date = (d) => d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const toc = headings.filter((h) => h.depth === 2);
+const schema = [{
+  '@type': 'BlogPosting', headline: data.title, description: data.description,
+  datePublished: iso(data.published), dateModified: iso(data.updated ?? data.published),
+  author: { '@id': ids(Astro.site).person }, publisher: { '@id': ids(Astro.site).person },
+  mainEntityOfPage: new URL(Astro.url.pathname, Astro.site).href, inLanguage: 'id-ID',
+  image: new URL('/og.png', Astro.site).href,
+}];
+---
+<Base title={data.seoTitle ?? data.title} description={data.description} type="article" schema={schema}>
+  <PageHead title={data.title}>
+    <p class="by">Oleh <a href="/#pengalaman" style="color:#fff">Jonathan Kristinus</a>, SEO Specialist. <time datetime={iso(data.updated ?? data.published)}>{data.updated ? 'Diperbarui ' : ''}{date(data.updated ?? data.published)}</time></p>
+  </PageHead>
+  <div class="wrap layout">
+    <nav aria-label="Isi artikel"><p>Isi artikel</p><ul>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ul></nav>
+    <article class="prose">
+      <Content />
+      {data.related && <p class="related">{data.related.text} <a href={data.related.href}>{data.related.label}</a></p>}
+    </article>
+  </div>
+</Base>
+<style>
+  .by { font-size: 1rem; }
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 64px; padding-block: 64px 96px; }
+  nav { font-size: 0.95rem; line-height: 1.4; }
+  nav > p { font-weight: 700; margin-bottom: 8px; }
+  nav li { padding: 6px 0; }
+  nav ul { position: sticky; top: 24px; }
+  nav li a { color: var(--ink-soft); text-decoration: none; }
+  nav li a:hover { color: var(--indigo); text-decoration: underline; }
+  .prose { max-width: 68ch; }
+  .prose :global(> *) { margin-block: 0 1.1em; }
+  .prose :global(h2) { font-size: 1.85rem; margin-top: 1.7em; margin-bottom: 0.5em; }
+  .prose :global(h2:first-child) { margin-top: 0; }
+  .prose :global(> p:first-child) { font-size: 1.25rem; line-height: 1.5; }
+  .prose :global(ul), .prose :global(ol) { padding-left: 1.3em; }
+  .prose :global(ul) { list-style: disc; }
+  .prose :global(ol) { list-style: decimal; }
+  .prose :global(li) { padding: 3px 0; }
+  .prose :global(li::marker) { color: var(--indigo); }
+  .prose :global(table) { font-size: 0.97rem; display: block; overflow-x: auto; }
+  .prose :global(td), .prose :global(th) { min-width: 120px; }
+  .prose :global(code) { background: var(--mist); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+  .related { background: var(--lavender); padding: 20px 24px; border-radius: 12px; margin-top: 2em !important; }
+  @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-top: 40px; } nav ul { position: static; } }
+</style>

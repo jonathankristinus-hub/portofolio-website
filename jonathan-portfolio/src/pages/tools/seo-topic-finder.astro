@@ -1,0 +1,255 @@
+---
+import Tool from '../../layouts/Tool.astro';
+import { stages, intents, pages, natures, industries } from '../../data/topic-finder.js';
+import { person } from '../../data/site.js';
+const label = (s) => `${s.name} (${s.short})`;
+const other = [
+  ['Kata kunci', 'Kata yang diketik orang di Google. Satu halaman sebaiknya menjawab satu kebutuhan, bukan satu halaman untuk tiap variasi kata.'],
+  ['Search intent', 'Maksud orang saat mengetik kata kunci. Ini yang menentukan halaman seperti apa yang perlu dibuat.'],
+  ['Funnel stage', 'Tahap perjalanan calon pelanggan, dari baru mengenal masalahnya sampai siap membeli.'],
+  ['ToFu, MoFu, BoFu', 'Singkatan top, middle, dan bottom of funnel: bagian atas, tengah, dan bawah corong pemasaran.'],
+];
+---
+<Tool slug="seo-topic-finder">
+  <form id="form" novalidate>
+    <div class="field">
+      <label for="keyword">Kata kunci</label>
+      <input id="keyword" maxlength="80" autocomplete="off" placeholder="Topik utama. Contoh: sewa hiace" aria-describedby="keyword-error" />
+      <p class="error" id="keyword-error" hidden></p>
+    </div>
+    <div class="field">
+      <label for="industry">Industri website</label>
+      <input id="industry" maxlength="60" autocomplete="off" list="industries" placeholder="Bidang usaha. Contoh: klinik gigi" aria-describedby="industry-error" />
+      <datalist id="industries">{industries.slice(0, -1).map((i) => <option value={i.name} />)}</datalist>
+      <p class="error" id="industry-error" hidden></p>
+    </div>
+    <button class="button" type="submit">Buat 15 topik</button>
+  </form>
+
+  <p class="disclaimer"><strong>Hasilnya hanya estimasi, bukan data yang akurat.</strong> Topik disusun dari pola pencarian yang umum, tanpa membaca Google secara langsung, jadi tidak ada angka volume atau tingkat persaingan. Cek lagi di Google dan Search Console sebelum menulis.</p>
+
+  <ol class="stages" id="idle">
+    {Object.entries(stages).map(([id, s]) => <li data-stage={id}><h2>{label(s)}</h2><p>{s.about}</p></li>)}
+  </ol>
+
+  <div id="result" hidden>
+    <div class="result-head">
+      <h2 id="result-title" tabindex="-1"></h2>
+      <div class="downloads">
+        <button class="button" type="button" id="xlsx">Unduh Excel</button>
+        <button class="button ghost" type="button" id="csv">Unduh CSV untuk Google Sheets</button>
+        <button class="button ghost" type="button" id="copy">Salin tabel</button>
+      </div>
+    </div>
+    <p class="status" id="status" role="status"></p>
+    <div class="reading">
+      <p id="reading"></p>
+      <div class="field"><label for="nature">Kata kunci ini dibaca sebagai</label>
+        <select id="nature">{Object.entries(natures).map(([id, n]) => <option value={id}>{n.name}</option>)}</select>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th scope="col">Funnel stage</th><th scope="col">Topik dan kata kunci</th><th scope="col">Search intent</th><th scope="col">Tipe halaman</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="after-table">Kata kunci di bawah tiap judul membuka hasil pencarian Google. Lihat halaman apa yang tampil di sana; kalau jenisnya berbeda dari saran di tabel, ikuti yang tampil di Google. <a href="#istilah">Arti istilah di tabel</a></p>
+    <div class="cta">
+      <div>
+        <h2>Bingung mulai dari topik yang mana?</h2>
+        <p>Saya bisa membantu mengecek volume pencarian dan pesaingnya, lalu mengurutkan topik yang layak dikerjakan dulu. Konsultasi pertama gratis selama 1 jam.</p>
+      </div>
+      <div class="cta-links">
+        <a class="button light" id="wa" href={`https://wa.me/${person.whatsapp}`} target="_blank" rel="noopener">Konsultasi lewat WhatsApp</a>
+        <a href="/contact/?layanan=content-writing">Tulis pesan di halaman kontak</a>
+      </div>
+    </div>
+  </div>
+
+  <Fragment slot="notes">
+    <h2 id="istilah">Arti istilah yang dipakai</h2>
+    <div class="terms">
+      <div>
+        <h3>Istilah dasar</h3>
+        <dl>{other.map(([t, d]) => <div><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
+        <h3>Search intent</h3>
+        <dl>{Object.values(intents).map((i) => <div><dt>{i.name}</dt><dd>{i.about}</dd></div>)}</dl>
+        <h3>Funnel stage</h3>
+        <dl>{Object.values(stages).map((s) => <div><dt>{label(s)}</dt><dd>{s.about}</dd></div>)}</dl>
+      </div>
+      <div>
+        <h3>Tipe halaman</h3>
+        <dl>{Object.values(pages).map((p) => <div><dt>{p.name}</dt><dd>{p.about}</dd></div>)}</dl>
+      </div>
+    </div>
+    <h2>Cara memakai hasilnya</h2>
+    <p>Kalau situs Anda masih baru, mulai dari baris Decision (BoFu) dan Research (MoFu&gt;BoFu), karena pengunjungnya paling dekat dengan pembelian. Setelah itu buat artikel Awareness dan Consideration, lalu tautkan ke halaman layanan atau produk yang sesuai.</p>
+    <p>Lewati topik yang tidak bisa Anda isi dengan pengalaman, data, atau foto sendiri. Kalau situs Anda sudah punya halaman untuk kebutuhan yang sama, perbarui halaman itu daripada membuat saingannya.</p>
+  </Fragment>
+</Tool>
+
+<script>
+  import { stages, intents, pages } from '../../data/topic-finder.js';
+  import { findIndustry, findTopics, stageLabel, tableRows } from '../../lib/topic-finder.js';
+  import { toXlsx, toCsv } from '../../lib/spreadsheet.js';
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const keyword = $<HTMLInputElement>('keyword'), industry = $<HTMLInputElement>('industry'), nature = $<HTMLSelectElement>('nature');
+  const wa = $<HTMLAnchorElement>('wa'), waBase = wa.href;
+  let found: any = null;
+
+  const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
+  function fail(input: HTMLInputElement, text: string) {
+    const box = $(`${input.id}-error`);
+    box.textContent = text;
+    box.hidden = !text;
+    input.setAttribute('aria-invalid', String(!!text));
+    return !!text;
+  }
+
+  function draw(forced = '') {
+    const sector = findIndustry(industry.value);
+    found = findTopics(keyword.value, sector.id, forced);
+    if (!found) return false;
+    nature.value = found.nature;
+    $('idle').hidden = true;
+    $('result').hidden = false;
+    $('status').textContent = '';
+    $('result-title').textContent = `15 topik untuk "${found.keyword}"`;
+    $('reading').textContent = `Untuk kata kunci "${found.keyword}" sendiri, halaman yang paling cocok adalah ${pages[found.page as keyof typeof pages].name.toLowerCase()} dengan search intent ${intents[found.intent as keyof typeof intents].name}. `
+      + (sector.id === 'other' ? 'Industri Anda belum ada di daftar, jadi topiknya memakai pola umum.' : `Industri dibaca sebagai ${sector.name}.`)
+      + (sector.careful ? ' Bidang ini menyangkut kesehatan, uang, atau hukum, jadi mintalah orang yang ahli memeriksa isinya sebelum tayang.' : '');
+    const rows = $('rows');
+    rows.replaceChildren();
+    let before = '';
+    for (const t of found.topics) {
+      const tr = document.createElement('tr');
+      tr.dataset.stage = t.stage;
+      if (t.stage !== before) {
+        const s = stages[t.stage as keyof typeof stages];
+        const th = document.createElement('th');
+        th.scope = 'rowgroup';
+        th.rowSpan = found.topics.filter((x: any) => x.stage === t.stage).length;
+        th.append(el('b', stageLabel(t.stage)), el('span', s.about));
+        tr.append(th);
+        before = t.stage;
+      }
+      const topic = document.createElement('td');
+      const link = el('a', t.query) as HTMLAnchorElement;
+      link.href = `https://www.google.com/search?q=${encodeURIComponent(t.query)}`;
+      link.target = '_blank'; link.rel = 'noopener';
+      link.setAttribute('aria-label', `Cari "${t.query}" di Google (tab baru)`);
+      topic.append(el('strong', t.title), link);
+      const cell = (name: string, value: string) => { const td = document.createElement('td'); td.append(el('span', name, 'cell-name'), el('span', value)); return td; };
+      tr.append(topic, cell('Search intent', intents[t.intent as keyof typeof intents].name), cell('Tipe halaman', pages[t.page as keyof typeof pages].name));
+      rows.append(tr);
+    }
+    wa.href = `${waBase}?text=${encodeURIComponent(`Halo Jonathan, saya mau konsultasi topik SEO untuk kata kunci "${found.keyword}" di industri ${industry.value.trim()}.`)}`;
+    return true;
+  }
+
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const noKey = fail(keyword, /\p{L}{2}/u.test(keyword.value) ? '' : 'Isi kata kunci dulu, misalnya sewa hiace.');
+    const noIndustry = fail(industry, industry.value.trim() ? '' : 'Isi industri situs Anda, misalnya klinik gigi.');
+    if (noKey || noIndustry) return (noKey ? keyword : industry).focus();
+    if (draw()) { $('result-title').focus({ preventScroll: true }); $('result-title').scrollIntoView({ block: 'start' }); }
+  });
+  [keyword, industry].forEach((i) => i.addEventListener('input', () => fail(i, '')));
+  nature.addEventListener('change', () => { draw(nature.value); $('status').textContent = 'Topik sudah disusun ulang.'; });
+
+  const NOTE = 'Hanya estimasi, bukan data yang akurat. Cek lagi di Google dan Search Console sebelum menulis.';
+  const fileName = (ext: string) => `topik-seo-${found.keyword.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')}.${ext}`;
+  function save(data: BlobPart, type: string, ext: string) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data], { type }));
+    a.download = fileName(ext);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    $('status').textContent = `File ${a.download} disiapkan. Periksa folder unduhan Anda.`;
+  }
+  $('xlsx').addEventListener('click', () => {
+    const terms = [
+      ['Istilah', 'Arti'], ['Catatan', NOTE], ['Kata kunci awal', found.keyword], ['Industri website', industry.value.trim()],
+      ...Object.values(intents).map((i) => [i.name, i.about]),
+      ...Object.keys(stages).map((id) => [stageLabel(id), stages[id as keyof typeof stages].about]),
+      ...Object.values(pages).filter((p) => found.topics.some((t: any) => pages[t.page as keyof typeof pages] === p)).map((p) => [p.name, p.about]),
+    ];
+    save(toXlsx([
+      { name: 'Topik', rows: tableRows(found.topics), widths: [6, 62, 42, 17, 25, 24], filter: true },
+      { name: 'Keterangan', rows: terms, widths: [28, 90] },
+    ]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'xlsx');
+  });
+  $('csv').addEventListener('click', () => save(toCsv([...tableRows(found.topics), [], ['', `Catatan: ${NOTE}`]]), 'text/csv;charset=utf-8', 'csv'));
+  $('copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(tableRows(found.topics).map((r) => r.join('\t')).join('\n'));
+      $('status').textContent = 'Tabel disalin. Tempel di Excel, Google Sheets, atau dokumen Anda.';
+    } catch { $('status').textContent = 'Browser menolak menyalin. Blok tabelnya, lalu salin sendiri.'; }
+  });
+</script>
+
+<style>
+  form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 20px; align-items: start; }
+  form .button { margin-top: 31px; }
+  .error { color: #b01f42; }
+  input[aria-invalid='true'] { border-color: #c2264b; }
+  .disclaimer { margin: 24px 0 44px; padding: 14px 18px; border-radius: 8px; background: #fff3d6; color: #5d3a06; max-width: none; }
+
+  [data-stage='a'] { --tone: #dcdcff; --on: var(--ink); }
+  [data-stage='c'] { --tone: #b6b6ff; --on: var(--ink); }
+  [data-stage='r'] { --tone: var(--indigo); --on: #fff; }
+  [data-stage='d'] { --tone: var(--ink); --on: #fff; }
+  .stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; justify-items: center; }
+  .stages li { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 6px 32px; align-items: center; padding: 20px 28px; border-radius: 8px; background: var(--tone); color: var(--on); }
+  .stages li:nth-child(2) { width: 90%; }
+  .stages li:nth-child(3) { width: 80%; }
+  .stages li:nth-child(4) { width: 70%; }
+  .stages[hidden] { display: none; }
+  .stages h2 { font-size: 1.35rem; }
+
+  .result-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px 32px; }
+  #result-title { font-size: clamp(1.6rem, 3vw, 2.2rem); overflow-wrap: anywhere; outline: none; scroll-margin-top: 24px; }
+  .downloads { display: flex; flex-wrap: wrap; gap: 10px; }
+  .status { min-height: 1.6em; margin: 10px 0; color: #1c6b45; font-weight: 600; }
+  .reading { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 20px 56px; align-items: start; margin-bottom: 32px; }
+  .reading p { max-width: 68ch; overflow-wrap: anywhere; }
+
+  thead th { text-align: left; padding: 0 16px 10px; color: var(--ink-soft); font-weight: 600; }
+  tbody :global(tr[data-stage='a']) { --tone: #dcdcff; --on: var(--ink); }
+  tbody :global(tr[data-stage='c']) { --tone: #b6b6ff; --on: var(--ink); }
+  tbody :global(tr[data-stage='r']) { --tone: var(--indigo); --on: #fff; }
+  tbody :global(tr[data-stage='d']) { --tone: var(--ink); --on: #fff; }
+  tbody :global(th) { width: 250px; padding: 18px 20px; vertical-align: top; text-align: left; font-weight: 400; background: var(--tone); color: var(--on); border-bottom: 4px solid #fff; }
+  tbody :global(th b) { display: block; font-size: 1.15rem; line-height: 1.3; margin-bottom: 6px; }
+  tbody :global(td) { padding: 14px 16px; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  tbody :global(td:nth-last-child(2)) { width: 150px; }
+  tbody :global(td:last-child) { width: 210px; }
+  tbody :global(td strong) { display: block; font-weight: 600; line-height: 1.4; }
+  tbody :global(.cell-name) { display: none; }
+  .after-table { margin: 20px 0 44px; max-width: 76ch; }
+
+  .cta { display: grid; grid-template-columns: minmax(0, 1.5fr) auto; gap: 24px 56px; align-items: center; padding: clamp(28px, 4vw, 44px); border-radius: 8px; background: var(--indigo); color: #fff; }
+  .cta h2 { font-size: clamp(1.5rem, 2.6vw, 2rem); margin-bottom: 8px; }
+  .cta p { max-width: 58ch; }
+  .cta-links { display: grid; gap: 14px; justify-items: start; }
+  .cta-links a:not(.button) { color: #fff; }
+
+  .terms { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px 64px; margin-bottom: 24px; }
+  .terms h3 { font-size: 1.2rem; margin: 20px 0 8px; }
+  .terms dl { margin: 0; }
+  .terms dl div { padding: 8px 0; }
+  .terms dt { font-weight: 600; }
+  .terms dd { margin: 0; color: var(--ink-soft); }
+
+  @media (max-width: 860px) {
+    form, .reading, .cta, .terms { grid-template-columns: minmax(0, 1fr); }
+    form .button { margin-top: 0; justify-self: start; }
+    .stages li, .stages li:nth-child(n) { width: 100%; grid-template-columns: minmax(0, 1fr); padding: 16px 18px; }
+    table, tbody, tbody :global(tr), tbody :global(th), tbody :global(td) { display: block; width: auto; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    tbody :global(tr) { padding: 14px 0; border-bottom: 1px solid var(--line); }
+    tbody :global(tr:has(th)) { padding-top: 0; }
+    tbody :global(th) { border: 0; margin: 20px 0 14px; padding: 14px 18px; border-radius: 8px; }
+    tbody :global(td), tbody :global(td:nth-last-child(2)), tbody :global(td:last-child) { width: auto; border: 0; padding: 2px 0; }
+    tbody :global(.cell-name) { display: inline-block; width: 112px; color: var(--ink-soft); }
+  }
+</style>

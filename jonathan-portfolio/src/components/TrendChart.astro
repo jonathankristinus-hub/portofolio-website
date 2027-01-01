@@ -1,0 +1,26 @@
+---
+import { trend } from '../data/clients.js';
+const max = Math.max(...trend.map((t) => t.total));
+---
+<figure>
+  <figcaption>Sesi organik per tahun</figcaption>
+  <ol>
+    {trend.map((t) => (
+      <li>
+        <div><b>±{t.total.toLocaleString('id-ID')} juta</b><i style={`height:${(t.total / max) * 180}px`}></i></div>
+        <p><strong>{t.year}</strong>{t.note && ` (${t.note})`}<br />Rata-rata ±{t.monthly} ribu per bulan</p>
+      </li>
+    ))}
+  </ol>
+</figure>
+<style>
+  figure { margin: 0; }
+  figcaption { font-weight: 600; margin-bottom: 14px; }
+  ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  div { height: 214px; display: flex; flex-direction: column; align-items: center; justify-content: end; border-bottom: 1px solid var(--ink-soft); }
+  b { font-weight: 600; white-space: nowrap; margin-bottom: 6px; }
+  i { width: 56%; max-width: 72px; background: var(--indigo); border-radius: 4px 4px 0 0; }
+  p { padding: 8px 6px 0; text-align: center; color: var(--ink-soft); font-size: 0.9rem; line-height: 1.4; }
+  strong { color: var(--ink); }
+  @media (max-width: 480px) { b { font-size: 0.9rem; } p { padding-inline: 3px; font-size: 0.82rem; } }
+</style>

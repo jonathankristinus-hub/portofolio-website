@@ -1,0 +1,42 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import { clients } from '../../data/clients.js';
+import { clientListNodes } from '../../lib/schema.js';
+const title = 'Clients: Website yang Pernah Dipegang Jonathan Kristinus';
+const description = 'Daftar website yang pernah saya pegang sebagai SEO Specialist, lengkap dengan peran, periode kerja, trafik organik, dan topik keyword yang berhasil.';
+---
+<Base title={title} description={description} schema={clientListNodes(Astro.site, clients, { name: title, description })}>
+  <PageHead title="Website yang pernah saya pegang" lead="Pilih salah satu untuk melihat pekerjaan dan hasilnya." />
+  <ul class="wrap list">
+    {clients.map((c) => (
+      <li>
+        <div>
+          <a class="logo" href={`/clients/${c.slug}/`} tabindex="-1" aria-hidden="true"><img src={c.logo} alt="" width="290" height="67" /></a>
+          <h2><a href={`/clients/${c.slug}/`}>{c.name}</a></h2>
+          <p>{c.about}</p>
+          <p class="muted">{c.role}, {c.period}</p>
+        </div>
+        <div>
+          <p class="teaser">{c.teaser}</p>
+          <ul class="facts">{c.highlights.map(([n, text]) => <li><strong>{n}</strong> <span>{text}</span></li>)}</ul>
+          <a class="button" href={`/clients/${c.slug}/`}>Lihat hasil {c.short}</a>
+        </div>
+      </li>
+    ))}
+  </ul>
+</Base>
+<style>
+  .list { padding-block: 32px 80px; }
+  .list > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px 64px; padding: 48px 0; border-bottom: 1px solid var(--line); }
+  .list > li:last-child { border: 0; }
+  .logo { display: inline-block; margin-bottom: 24px; }
+  h2 a { color: var(--indigo); text-decoration: none; }
+  h2 a:hover { text-decoration: underline; }
+  h2 ~ p { margin-top: 10px; }
+  .teaser { font-size: 1.2rem; }
+  .facts { margin: 22px 0 28px; }
+  .facts li { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 16px; align-items: baseline; padding: 11px 0; border-top: 1px solid var(--line); }
+  .facts strong { font-size: 1.5rem; line-height: 1.2; color: var(--indigo-deep); }
+  @media (max-width: 760px) { .list > li { grid-template-columns: minmax(0, 1fr); } }
+</style>

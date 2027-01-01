@@ -1,0 +1,29 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import { services } from '../../data/services.js';
+---
+<Base title="Jasa SEO: Technical On-Page, Konten, dan Off-Page" description="Tiga layanan SEO dari Jonathan Kristinus: technical on-page, content writing, dan off-page. Lihat cakupan kerja dan kapan masing-masing tidak cocok.">
+  <PageHead title="Tiga layanan SEO, bisa diambil satu saja" lead="Kalau belum yakin harus mulai dari mana, mulai dari technical on-page. Konten dan tautan baru bekerja kalau halamannya bisa diindeks." />
+  <div class="wrap list">
+    {services.map((s) => (
+      <article>
+        <h2><a href={`/services/${s.slug}/`}>{s.name}</a></h2>
+        <div>
+          <p>{s.summary}</p>
+          <ul>{s.scope.map(([name]) => <li>{name}</li>)}</ul>
+        </div>
+      </article>
+    ))}
+  </div>
+</Base>
+<style>
+  .list { padding-block: 24px 80px; }
+  article { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px 48px; padding: 44px 0; border-bottom: 1px solid var(--line); }
+  article:last-child { border: 0; }
+  h2 a { color: var(--indigo); text-decoration: none; }
+  h2 a:hover { text-decoration: underline; }
+  p { font-size: 1.2rem; }
+  ul { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 24px; margin-top: 18px; color: var(--ink-soft); }
+  @media (max-width: 760px) { article { grid-template-columns: minmax(0, 1fr); } }
+</style>

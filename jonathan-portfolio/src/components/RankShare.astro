@@ -1,0 +1,47 @@
+---
+import { rankBuckets, rankShare } from '../data/results.js';
+const pct = (n) => `±${n}%`;
+---
+<figure>
+  <ul class="legend">{rankBuckets.map((b, i) => <li><span class={`key s${i}`}></span>{b}</li>)}</ul>
+  {rankShare.map((r) => (
+    <div class="row">
+      <h4>{r.source}</h4>
+      <div class="stack">
+        {r.values.map((v, i) => (
+          <span class={`seg s${i}`} style={`flex-grow:${v}`} tabindex="0" aria-label={`${r.source}, ${rankBuckets[i]}: ${pct(v)}`}>
+            {v > 15 && <b>{pct(v)}</b>}
+            <span class="tip" aria-hidden="true">{rankBuckets[i]}: <strong>{pct(v)}</strong></span>
+          </span>
+        ))}
+      </div>
+    </div>
+  ))}
+  <details class="small">
+    <summary>Lihat sebagai tabel</summary>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Posisi</th>{rankShare.map((r) => <th class="num">{r.source}</th>)}</tr></thead>
+      <tbody>{rankBuckets.map((b, i) => <tr><td>{b}</td>{rankShare.map((r) => <td class="num">{pct(r.values[i])}</td>)}</tr>)}</tbody>
+    </table></div>
+  </details>
+</figure>
+<style>
+  figure { margin: 0; display: grid; gap: 22px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 0.95rem; }
+  .legend li { display: flex; align-items: center; gap: 8px; }
+  .key { width: 14px; height: 14px; border-radius: 3px; }
+  h4 { margin: 0 0 6px; font-size: 1.05rem; font-weight: 600; }
+  .stack { display: flex; gap: 2px; height: 44px; }
+  .seg { position: relative; flex-basis: 0; display: flex; align-items: center; padding-left: 10px; min-width: 0; }
+  .seg:last-of-type { border-radius: 0 4px 4px 0; }
+  .seg b { font-weight: 600; font-size: 0.95rem; }
+  .s0 { background: #1c1ca8; color: #fff; }
+  .s1 { background: #4646f6; color: #fff; }
+  .s2 { background: #7a7af7; color: var(--ink); }
+  .s3 { background: #a5a5ec; color: var(--ink); }
+  .tip { position: absolute; bottom: calc(100% + 8px); left: 0; white-space: nowrap; background: var(--ink); color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 0.9rem; opacity: 0; pointer-events: none; z-index: 2; }
+  .seg:nth-child(n + 3) .tip { left: auto; right: 0; }
+  .seg:hover .tip, .seg:focus-visible .tip { opacity: 1; }
+  details { margin-top: -4px; }
+  summary { padding: 8px 0; color: var(--indigo-deep); font-weight: 600; }
+</style>

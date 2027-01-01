@@ -1,0 +1,21 @@
+---
+const { articles } = Astro.props;
+const date = (d) => d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+<ul class="articles">
+  {articles.map((a) => (
+    <li>
+      <h3><a href={`/articles/${a.id}/`}>{a.data.title}</a></h3>
+      <p>{a.data.description}</p>
+      <time class="muted small" datetime={a.data.published.toISOString().slice(0, 10)}>{date(a.data.published)}</time>
+    </li>
+  ))}
+</ul>
+<style>
+  .articles { border-top: 2px solid var(--ink); }
+  li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) auto; gap: 8px 40px; padding: 24px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+  h3 { font-size: 1.45rem; }
+  h3 a { color: var(--ink); text-decoration: none; }
+  h3 a:hover { color: var(--indigo); text-decoration: underline; }
+  @media (max-width: 860px) { li { grid-template-columns: minmax(0, 1fr); } }
+</style>

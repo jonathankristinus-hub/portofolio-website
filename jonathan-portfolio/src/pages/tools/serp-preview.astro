@@ -1,0 +1,130 @@
+---
+import Tool from '../../layouts/Tool.astro';
+import FitInput from '../../components/FitInput.astro';
+---
+<Tool slug="serp-preview">
+  <div class="tool">
+    <form class="tool-form" id="form">
+      <div class="field"><label for="t">Title tag</label><FitInput id="t" placeholder="Judul halaman di hasil pencarian. Contoh: Biaya Hidup di Singapura per Bulan untuk Mahasiswa" desktop={48} /></div>
+      <div class="field"><label for="u">URL halaman</label><FitInput id="u" inputmode="url" placeholder="Alamat lengkap halaman. Contoh: https://situsanda.com/blog/biaya-hidup-singapura/" desktop={48} /></div>
+      <div class="field"><label for="d">Meta description</label><FitInput id="d" placeholder="Ringkasan isi dan alasan untuk membukanya. Contoh: Rincian sewa kamar, makan, dan transportasi mahasiswa di Singapura, lengkap dengan contoh anggaran bulanan." desktop={48} /></div>
+      <div class="field"><label for="k">Keyword target</label><FitInput id="k" placeholder="Kata yang dicari orang. Contoh: biaya hidup" desktop={48} /></div>
+    </form>
+    <div class="tool-output">
+      <div class="segmented" role="group" aria-label="Ukuran layar" style="justify-self:start">
+        <button type="button" data-device="desktop" aria-pressed="true">Desktop</button>
+        <button type="button" data-device="mobile" aria-pressed="false">Ponsel</button>
+      </div>
+      <div class="serp" id="serp">
+        <p class="site"><span class="icon" aria-hidden="true"></span><span><b id="host"></b><span id="crumb"></span></span></p>
+        <p class="s-title" id="s-title"></p>
+        <p class="s-desc" id="s-desc"></p>
+      </div>
+      <div>
+        <p class="meter-label"><span>Lebar title</span><span id="t-num"></span></p>
+        <div class="meter"><i id="t-bar"></i></div>
+        <p class="meter-label"><span>Lebar description</span><span id="d-num"></span></p>
+        <div class="meter"><i id="d-bar"></i></div>
+      </div>
+      <ul class="checks" id="checks" aria-live="polite"></ul>
+      <div class="copy"><button class="button" type="button" id="copy">Salin tag HTML</button><span id="copied" role="status"></span></div>
+    </div>
+  </div>
+  <Fragment slot="notes">
+    <h2>Dari mana batas lebarnya?</h2>
+    <p>Google tidak menetapkan batas panjang title. Tampilannya dipotong sesuai lebar layar, jadi alat ini mengukur piksel, bukan jumlah karakter. Batas 580 piksel untuk desktop adalah patokan umum praktisi, dan Google tetap bisa menulis ulang title atau mengambil deskripsi dari isi halaman.</p>
+    <p>Penjelasan langkah demi langkahnya ada di <a href="/articles/cara-cek-panjang-title-tag/">cara mengecek panjang title tag</a>.</p>
+  </Fragment>
+</Tool>
+<script>
+  import { LIMITS, truncate, breadcrumb } from '../../lib/serp.js';
+  import { countPhrase, getWords } from '../../lib/text.js';
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const ctx = document.createElement('canvas').getContext('2d')!;
+  const measure = (font: string) => (s: string) => { ctx.font = font; return ctx.measureText(s).width; };
+  const mTitle = measure('20px Arial, Helvetica, sans-serif');
+  const mDesc = measure('14px Arial, Helvetica, sans-serif');
+  const flat = (s: string) => s.replace(/\s+/g, ' ').trim();
+  let device: 'desktop' | 'mobile' = 'desktop';
+
+  function draw() {
+    const title = flat($<HTMLTextAreaElement>('t').value);
+    const desc = $<HTMLTextAreaElement>('d').value.trim().replace(/\s+/g, ' ');
+    const key = $<HTMLInputElement>('k').value.trim();
+    const lim = LIMITS[device];
+    const t = truncate(title, lim.title, mTitle);
+    const d = truncate(desc, lim.description, mDesc);
+    const { host, path } = breadcrumb(flat($<HTMLTextAreaElement>('u').value));
+    $('host').textContent = host;
+    $('crumb').textContent = 'https://' + [host, ...path].join(' › ');
+    $('s-title').textContent = t.text || 'Title masih kosong';
+    $('s-desc').textContent = d.text || 'Tanpa meta description, Google mengambil potongan dari isi halaman.';
+    $('serp').classList.toggle('mobile', device === 'mobile');
+    const meter = (id: string, px: number, max: number) => {
+      $(id + '-num').textContent = `${Math.round(px)} dari ${max} piksel`;
+      $(id + '-bar').style.width = Math.min(100, (px / max) * 100) + '%';
+      $(id + '-bar').classList.toggle('over', px > max);
+    };
+    meter('t', mTitle(title), lim.title);
+    meter('d', mDesc(desc), lim.description);
+
+    const rows: [boolean, string][] = [];
+    if (!title && !desc) { $('checks').replaceChildren(Object.assign(document.createElement('li'), { className: 'idle', textContent: 'Isi title atau description untuk mulai memeriksa.' })); return; }
+    if (!title) rows.push([false, 'Isi title dulu. Tanpa title, Google menyusun judulnya sendiri.']);
+    else rows.push(t.cut ? [false, `Title terpotong di ${lim.label}. Yang hilang: "${t.cut}"`] : [true, `Title tampil utuh di ${lim.label}.`]);
+    if (desc) rows.push(d.cut ? [false, `Description terpotong. Yang hilang: "${d.cut}"`] : [true, 'Description tampil utuh.']);
+    if (key && title) {
+      const words = getWords(key);
+      const inTitle = getWords(title);
+      if (countPhrase(title, key)) rows.push([true, 'Keyword ada di title, persis.']);
+      else {
+        const missing = words.filter((w) => !inTitle.includes(w));
+        rows.push(missing.length ? [false, `Kata keyword yang belum ada di title: ${missing.join(', ')}.`] : [true, 'Semua kata keyword ada di title, walau tidak berurutan.']);
+      }
+      if (t.cut && words.some((w) => inTitle.includes(w)) && !words.filter((w) => inTitle.includes(w)).every((w) => getWords(t.text).includes(w)))
+        rows.push([false, 'Sebagian keyword jatuh di bagian yang terpotong. Pindahkan ke depan.']);
+    }
+    $('checks').replaceChildren(...rows.map(([ok, text]) => {
+      const li = document.createElement('li');
+      li.className = ok ? 'ok' : 'fix';
+      const b = document.createElement('b'); b.textContent = ok ? 'Aman' : 'Perbaiki';
+      const s = document.createElement('span'); s.textContent = text;
+      li.append(b, s);
+      return li;
+    }));
+  }
+  $('form').addEventListener('input', draw);
+  $('form').addEventListener('submit', (e) => e.preventDefault());
+  document.querySelectorAll<HTMLButtonElement>('[data-device]').forEach((b, _, all) => b.addEventListener('click', () => {
+    device = b.dataset.device as typeof device;
+    all.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    draw();
+  }));
+  $('copy').addEventListener('click', async () => {
+    if (!flat($<HTMLTextAreaElement>('t').value + $<HTMLTextAreaElement>('d').value)) { $('copied').textContent = 'Isi title atau description dulu.'; return; }
+    const esc = (s: string) => s.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    const html = `<title>${esc(flat($<HTMLTextAreaElement>('t').value))}</title>\n<meta name="description" content="${esc($<HTMLTextAreaElement>('d').value.replace(/\s+/g, ' '))}">`;
+    try { await navigator.clipboard.writeText(html); $('copied').textContent = 'Tersalin.'; }
+    catch { $('copied').textContent = 'Browser menolak menyalin. Salin manual dari kolom di atas.'; }
+    setTimeout(() => ($('copied').textContent = ''), 4000);
+  });
+  draw();
+</script>
+<style>
+  .serp { border: 1.5px solid var(--line); border-radius: 16px; padding: 22px 24px; font-family: Arial, Helvetica, sans-serif; color: #1f1f1f; overflow-wrap: anywhere; }
+  .serp.mobile { max-width: 380px; }
+  .site { display: flex; gap: 12px; align-items: center; font-size: 12px; line-height: 1.4; }
+  .site b { display: block; font-weight: 400; font-size: 14px; }
+  .icon { width: 28px; height: 28px; border-radius: 50%; background: var(--lavender); flex: none; }
+  .s-title { color: #1a0dab; font-size: 20px; line-height: 1.3; margin: 8px 0 4px; }
+  .s-desc { font-size: 14px; line-height: 1.58; color: #474747; max-width: 600px; }
+  .meter-label { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+  .meter { height: 10px; background: var(--lavender); border-radius: 0 4px 4px 0; margin: 4px 0 16px; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--indigo); }
+  .meter i.over { background: #c2264b; }
+  .checks :global(li) { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .checks :global(li.idle) { display: block; color: var(--ink-soft); border: 0; }
+  .checks :global(.ok b) { color: #1c6b45; }
+  .checks :global(.fix b) { color: #b01f42; }
+  .copy { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+</style>

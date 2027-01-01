@@ -1,0 +1,550 @@
+---
+import Tool from '../../layouts/Tool.astro';
+import FitInput from '../../components/FitInput.astro';
+import { botGroups, bots, platforms, snippets } from '../../data/bots.js';
+const robotsExample = `Tempel isi robots.txt di sini. Contoh:
+User-agent: *
+Disallow: /admin/
+Allow: /admin/bantuan/
+
+Sitemap: https://situsanda.com/sitemap.xml`;
+const states = [['', 'Ikuti aturan umum'], ['open', 'Buka semua halaman'], ['block', 'Blokir']];
+---
+<Tool slug="robots-txt-generator">
+  <div class="segmented modes" role="group" aria-label="Pilih alat">
+    <button type="button" data-mode="generator" aria-pressed="true">Generator</button>
+    <button type="button" data-mode="tester" aria-pressed="false">Tester</button>
+  </div>
+
+  <div id="generator">
+    <div class="bench">
+      <form id="form" autocomplete="off">
+        <section>
+          <h2>Mulai dari</h2>
+          <div class="chips big" role="group" aria-label="Jenis situs">
+            {platforms.map((p, i) => <button type="button" data-platform={p.id} aria-pressed={i === 0 ? 'true' : 'false'}>{p.name}</button>)}
+          </div>
+          <p class="muted" id="about">{platforms[0].about}</p>
+        </section>
+
+        <section>
+          <h2>Aturan untuk semua bot</h2>
+          <p class="muted">Path adalah bagian alamat setelah nama domain. Tanda * mewakili teks apa saja, dan $ berarti akhir alamat.</p>
+          <div class="rules" id="rules"></div>
+          <button class="button ghost" type="button" id="add-rule">Tambah baris</button>
+          <p class="legend quick" id="quick-label">Yang sering ditambahkan</p>
+          <div class="chips" role="group" aria-labelledby="quick-label">
+            {snippets.map((s, i) => <button type="button" data-snippet={i} aria-pressed="false">{s.name}</button>)}
+          </div>
+        </section>
+
+        <section>
+          <h2>Siapa yang boleh masuk</h2>
+          <p class="muted">Bot yang Anda beri pilihan sendiri hanya membaca grupnya sendiri, jadi aturan umum di atas tidak lagi berlaku untuknya.</p>
+          {botGroups.map((g) => (
+            <div class="group" data-group={g.id}>
+              <div class="group-head">
+                <div><h3>{g.name}</h3><p class="small">{g.about}</p></div>
+                <div class="field"><select data-all aria-label={`Aturan untuk semua bot ${g.name}`}>{states.map(([v, t]) => <option value={v}>{t}</option>)}<option value="mixed" hidden>Campuran</option></select></div>
+              </div>
+              <details>
+                <summary>Atur per bot</summary>
+                {g.bots.map((b) => (
+                  <div class="bot">
+                    <label for={`bot-${b.name}`}><b>{b.name}</b> <span>{b.owner}</span></label>
+                    <div class="field"><select id={`bot-${b.name}`} data-bot={b.name}>{b.policy ? <><option value="">Tidak ditulis</option><option value="block">Tolak pelatihan</option></> : states.map(([v, t]) => <option value={v}>{t}</option>)}</select></div>
+                    {b.note && <p class="small muted">{b.note}</p>}
+                  </div>
+                ))}
+              </details>
+            </div>
+          ))}
+        </section>
+
+        <section>
+          <h2>Grup buatan sendiri</h2>
+          <p class="muted">Untuk bot yang tidak ada di daftar, atau yang butuh aturan berbeda.</p>
+          <div id="customs"></div>
+          <button class="button ghost" type="button" id="add-custom">Tambah grup</button>
+        </section>
+
+        <section>
+          <h2>Sitemap</h2>
+          <div class="field">
+            <label for="sitemaps">Alamat sitemap</label>
+            <FitInput id="sitemaps" spellcheck="false" autocapitalize="off" placeholder={`Alamat lengkap, satu per baris. Contoh:\nhttps://situsanda.com/sitemap.xml`} />
+            <p class="small muted" id="sitemap-note">Cukup ketik nama domain kalau Anda tidak hafal alamatnya.</p>
+          </div>
+        </section>
+      </form>
+
+      <div class="output">
+        <div class="code-head"><h2>robots.txt</h2><div class="actions"><button class="button" type="button" id="copy">Salin</button><button class="button ghost" type="button" id="download">Unduh</button></div></div>
+        <pre tabindex="0" aria-label="Isi robots.txt"><code id="code"></code></pre>
+        <p class="under"><button class="button ghost" type="button" id="send">Uji hasilnya</button><label class="check"><input type="checkbox" id="comments" checked /> Sertakan keterangan</label><button class="link" type="button" id="reset">Mulai dari awal</button></p>
+        <p class="status" id="status" role="status"></p>
+        <ul class="issues" id="advice" aria-label="Catatan untuk hasil ini"></ul>
+      </div>
+    </div>
+  </div>
+
+  <div id="tester" hidden>
+    <form class="live" id="live" autocomplete="off">
+      <div class="field"><label for="address">Tes situs yang sudah online</label><FitInput id="address" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="Halaman yang mau dites, robots.txt-nya diambilkan. Contoh: https://situsanda.com/produk/" desktop={90} /></div>
+      <button class="button" type="submit" id="fetch">Tes halaman</button>
+    </form>
+    <p class="status" id="live-status" role="status"></p>
+    <div id="server" hidden>
+      <h2 id="server-title" tabindex="-1"></h2>
+      <p id="server-note"></p>
+      <div class="table-scroll"><table><thead><tr><th scope="col">Bot</th><th scope="col">Jawaban server</th><th scope="col">Aturan robots.txt</th></tr></thead><tbody id="server-rows"></tbody></table></div>
+      <p class="small muted">Tes ini memakai nama tiap bot, tetapi dikirim dari server situs ini. Firewall yang memeriksa alamat IP bisa menolaknya walaupun bot aslinya diterima. Kalau ada yang ditolak, pastikan lewat URL Inspection di Search Console atau log server.</p>
+    </div>
+
+    <div class="bench test">
+      <div>
+        <div class="field">
+          <label for="source">Isi robots.txt</label>
+          <textarea id="source" rows="16" wrap="off" spellcheck="false" autocapitalize="off" placeholder={robotsExample}></textarea>
+        </div>
+        <p class="under"><button class="link" type="button" id="edit">Ubah di generator</button><button class="link" type="button" id="clear">Kosongkan</button></p>
+        <h2 id="verdict" role="status">Belum ada isi</h2>
+        <ul class="issues" id="issues"></ul>
+      </div>
+      <div>
+        <div class="field">
+          <label for="paths">Halaman yang mau diuji</label>
+          <FitInput id="paths" spellcheck="false" autocapitalize="off" placeholder={`Alamat atau path, satu per baris. Contoh:\n/produk/kemeja/\n/wp-admin/admin-ajax.php`} />
+        </div>
+        <div class="field who">
+          <label for="agent">Nama bot</label>
+          <FitInput id="agent" spellcheck="false" autocapitalize="off" placeholder="Kosongkan untuk menguji semua bot. Contoh: Googlebot" />
+        </div>
+        <div id="results" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <details class="terminal">
+      <summary>Tes sendiri dari terminal</summary>
+      <p>Perintah ini membuka halaman sebagai Googlebot, lalu sebagai browser biasa. Kalau browser mendapat 200 sedangkan Googlebot mendapat 403, yang menghalangi adalah firewall atau CDN, bukan robots.txt.</p>
+      <pre tabindex="0"><code id="curl"></code></pre>
+    </details>
+  </div>
+
+  <template id="rule-row">
+    <div class="rule field">
+      <select aria-label="Jenis aturan"><option>Disallow</option><option>Allow</option><option>Crawl-delay</option></select>
+      <input type="text" aria-label="Path" spellcheck="false" autocapitalize="off" placeholder="Path. Contoh: /admin/" />
+      <button class="link" type="button">Hapus</button>
+    </div>
+  </template>
+  <template id="custom-row">
+    <div class="custom">
+      <div class="field"><label>Nama bot</label><FitInput data-agents spellcheck="false" autocapitalize="off" placeholder="Boleh lebih dari satu, pisahkan dengan koma. Contoh: Bytespider, Amazonbot" /></div>
+      <label class="check"><input type="checkbox" data-inherit checked /> Salin juga aturan umum</label>
+      <div class="field"><label>Aturan</label><FitInput data-rules spellcheck="false" autocapitalize="off" placeholder={`Satu aturan per baris. Contoh:\nDisallow: /katalog-internal/\nCrawl-delay: 10`} /></div>
+      <button class="link" type="button">Hapus grup</button>
+    </div>
+  </template>
+
+  <Fragment slot="notes">
+    <h2>Yang tidak bisa dilakukan robots.txt</h2>
+    <p>File ini mengatur halaman mana yang boleh dibuka bot, bukan halaman mana yang muncul di Google. Halaman yang diblokir masih bisa tampil tanpa deskripsi kalau ada situs lain yang menautkannya. Untuk menyembunyikan halaman, pakai noindex dan biarkan halamannya terbuka di sini, karena bot harus bisa membaca noindex itu.</p>
+    <p>robots.txt juga bukan kunci. Isinya bisa dibaca siapa saja, dan sebagian bot tidak mematuhinya. Halaman rahasia perlu login. Bot yang bandel dihentikan di firewall.</p>
+    <h2>Memasangnya</h2>
+    <p>Simpan sebagai robots.txt di folder paling atas, sehingga terbuka di situsanda.com/robots.txt. Subdomain seperti blog.situsanda.com butuh file sendiri. Di WordPress, tempel lewat plugin SEO atau unggah filenya; file yang diunggah mengalahkan versi bawaan WordPress dan plugin. Setelah itu cek laporan robots.txt di Search Console.</p>
+    <p>Kalau situs Anda memakai Cloudflare atau CDN lain, periksa juga pengaturan bot AI di sana. Layanan itu bisa memblokir bot yang sudah Anda izinkan di robots.txt.</p>
+    <p class="small muted">Cara membaca aturannya mengikuti <a href="https://www.rfc-editor.org/rfc/rfc9309">RFC 9309</a> dan <a href="https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec">dokumentasi Google</a>. Daftar {bots.length - 1} bot dan token pelatihan AI terakhir dicek Januari 2027. Untuk AI Overviews dan AI Mode, pengaturannya ada di Search Console, bukan di robots.txt.</p>
+  </Fragment>
+</Tool>
+
+<script>
+  import { botGroups, bots, platforms, snippets } from '../../data/bots.js';
+  import { buildRobots, importRobots, parseRobots, testRobots, checkRobots, groupFor, toPath } from '../../lib/robots.js';
+  type Issue = { level: 'error' | 'warn' | 'tip'; line: number; text: string };
+  type Bot = { name: string; owner?: string; group?: string; loose?: boolean; policy?: boolean; also?: string[] };
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const all = <T extends HTMLElement>(s: string, root: ParentNode = document) => [...root.querySelectorAll<T>(s)];
+  const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
+  const LABELS = { error: 'Perbaiki', warn: 'Periksa', tip: 'Saran' };
+  const copyOf = (id: string) => $<HTMLTemplateElement>(id).content.firstElementChild!.cloneNode(true) as HTMLElement;
+
+  // Generator
+  let platform = platforms[0];
+  const ruleText = (row: HTMLElement) => { const value = row.querySelector('input')!.value.trim(); return value && `${row.querySelector('select')!.value}: ${value}`; };
+  const ruleRows = () => all('.rule', $('rules'));
+  const rules = () => ruleRows().map(ruleText).filter(Boolean);
+  function hintRow(row: HTMLElement) {
+    const delay = row.querySelector('select')!.value === 'Crawl-delay', input = row.querySelector('input')!;
+    input.placeholder = delay ? 'Jeda dalam detik. Contoh: 10' : 'Path. Contoh: /admin/';
+    input.setAttribute('aria-label', delay ? 'Jeda dalam detik' : 'Path');
+  }
+  function addRule(line = '', from = '') {
+    const row = copyOf('rule-row'), [kind, ...rest] = line.split(': ');
+    if (line) { row.querySelector('select')!.value = kind; row.querySelector('input')!.value = rest.join(': '); }
+    if (from) row.dataset.from = from;
+    hintRow(row);
+    row.addEventListener('input', () => { delete row.dataset.from; hintRow(row); });
+    row.querySelector('button')!.addEventListener('click', () => { const next = (row.nextElementSibling ?? row.previousElementSibling)?.querySelector('input'); row.remove(); draw(); (next ?? $('add-rule')).focus(); });
+    $('rules').append(row);
+    return row;
+  }
+  const dropEmpty = () => ruleRows().forEach((r) => { if (!ruleText(r)) r.remove(); });
+  function addCustom(c = { agents: '', inherit: true, rules: '' }) {
+    const box = copyOf('custom-row'), id = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    all<HTMLTextAreaElement>('textarea', box).forEach((t, i) => { t.id = `${id}-${i}`; t.previousElementSibling!.setAttribute('for', t.id); });
+    box.querySelector<HTMLTextAreaElement>('[data-agents]')!.value = c.agents;
+    box.querySelector<HTMLTextAreaElement>('[data-rules]')!.value = c.rules;
+    box.querySelector<HTMLInputElement>('[data-inherit]')!.checked = c.inherit;
+    box.querySelector('button')!.addEventListener('click', () => { box.remove(); draw(); $('add-custom').focus(); });
+    $('customs').append(box);
+    return box;
+  }
+  const sitemaps = $<HTMLTextAreaElement>('sitemaps');
+  const state = () => ({
+    rules: rules(),
+    policy: Object.fromEntries(all<HTMLSelectElement>('[data-bot]').filter((s) => s.value).map((s) => [s.dataset.bot!, s.value])),
+    custom: all('.custom').map((b) => ({ agents: b.querySelector<HTMLTextAreaElement>('[data-agents]')!.value, inherit: b.querySelector<HTMLInputElement>('[data-inherit]')!.checked, rules: b.querySelector<HTMLTextAreaElement>('[data-rules]')!.value })),
+    sitemaps: sitemaps.value.split('\n'),
+    comments: $<HTMLInputElement>('comments').checked,
+  });
+  const text = () => buildRobots(state(), botGroups);
+
+  let before = new Set<string>();
+  function draw() {
+    const code = text(), lines = code.trimEnd().split('\n');
+    $('code').replaceChildren(...lines.map((line) => { const s = el('span', line + '\n', line.startsWith('#') ? 'comment' : ''); if (before.size && line && !before.has(line)) s.classList.add('changed'); return s; }));
+    before = new Set(lines);
+    $('advice').replaceChildren(...checkRobots(code).map((i) => issue(i as Issue, () => {
+      const row = $('code').children[i.line - 1];
+      all('.active', $('code')).forEach((a) => a.classList.remove('active'));
+      row?.classList.add('active');
+      row?.scrollIntoView({ block: 'nearest' });
+    })));
+    const has = new Set(rules());
+    all('[data-snippet]').forEach((b) => b.setAttribute('aria-pressed', String(snippets[Number(b.dataset.snippet)].rules.every((r) => has.has(r)))));
+    for (const box of all('[data-group]')) {
+      // Token bersama tidak punya pilihan "buka semua halaman", jadi tidak ikut menentukan.
+      const values = new Set(all<HTMLSelectElement>('[data-bot]', box).filter((s) => s.options.length > 2).map((s) => s.value));
+      box.querySelector<HTMLSelectElement>('[data-all]')!.value = values.size > 1 ? 'mixed' : [...values][0];
+    }
+  }
+  const issue = (i: Issue, jump: () => void) => {
+    const li = el('li', '', i.level), body = el('div'), b = el('button', `Baris ${i.line}`, 'link') as HTMLButtonElement;
+    b.type = 'button';
+    b.addEventListener('click', jump);
+    body.append(el('p', i.text), b);
+    li.append(el('b', LABELS[i.level]), body);
+    return li;
+  };
+  function pick(id: string) {
+    const next = platforms.find((p) => p.id === id)!;
+    // Hanya baris bawaan yang diganti. Baris yang ditulis atau diubah sendiri tetap ada.
+    ruleRows().filter((r) => r.dataset.from === 'platform').forEach((r) => r.remove());
+    dropEmpty();
+    const mine = new Set(rules());
+    next.rules.filter((r) => !mine.has(r)).reverse().forEach((r) => $('rules').prepend(addRule(r, 'platform')));
+    if (!ruleRows().length) addRule();
+    platform = next;
+    press(id);
+    $('about').textContent = next.about;
+    sitemaps.placeholder = `Alamat lengkap, satu per baris. Contoh:\nhttps://situsanda.com/${next.sitemap || 'sitemap.xml'}`;
+    draw();
+  }
+  const press = (id: string) => all('[data-platform]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.platform === id)));
+  all('[data-platform]').forEach((b) => b.addEventListener('click', () => pick(b.dataset.platform!)));
+  $('add-rule').addEventListener('click', () => { addRule().querySelector('input')!.focus(); });
+  all('[data-snippet]').forEach((b) => b.addEventListener('click', () => {
+    const list = snippets[Number(b.dataset.snippet)].rules;
+    if (b.getAttribute('aria-pressed') === 'true') ruleRows().forEach((r) => { if (list.includes(ruleText(r))) r.remove(); });
+    else { dropEmpty(); const has = new Set(rules()); list.filter((r) => !has.has(r)).forEach((r) => addRule(r)); }
+    if (!ruleRows().length) addRule();
+    draw();
+  }));
+  $('add-custom').addEventListener('click', () => { addCustom().querySelector('textarea')!.focus(); draw(); });
+  all<HTMLSelectElement>('[data-all]').forEach((s) => s.addEventListener('input', () => {
+    all<HTMLSelectElement>('[data-bot]', s.closest('[data-group]')!).forEach((b) => { b.value = s.value; if (b.selectedIndex < 0) b.value = ''; });
+  }));
+  sitemaps.addEventListener('change', () => {
+    sitemaps.value = sitemaps.value.split('\n').map((l) => {
+      const s = l.trim();
+      if (!s || /\s/.test(s) || !/^(https?:\/\/)?[^/]+\.[a-z]{2,}/i.test(s)) return s;
+      const u = /^https?:/i.test(s) ? s : `https://${s}`;
+      return /^https?:\/\/[^/]+\/?$/i.test(u) ? `${u.replace(/\/$/, '')}/${platform.sitemap || 'sitemap.xml'}` : u;
+    }).join('\n');
+    $('sitemap-note').textContent = sitemaps.value.trim() ? 'Buka alamatnya di browser untuk memastikan sitemapnya memang ada.' : 'Cukup ketik nama domain kalau Anda tidak hafal alamatnya.';
+    draw();
+  });
+  const form = $<HTMLFormElement>('form');
+  form.addEventListener('input', draw);
+  form.addEventListener('change', draw);
+  form.addEventListener('submit', (e) => e.preventDefault());
+  $('comments').addEventListener('change', draw);
+  let quiet = 0;
+  const say = (t: string) => { $('status').textContent = t; clearTimeout(quiet); quiet = window.setTimeout(() => ($('status').textContent = ''), 6000); };
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(text()); say('Isi robots.txt tersalin.'); }
+    catch { getSelection()!.selectAllChildren($('code')); say('Browser menolak menyalin. Kodenya sudah disorot, tekan Ctrl+C.'); }
+  });
+  $('download').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text()], { type: 'text/plain;charset=utf-8' }));
+    a.download = 'robots.txt';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    say('File robots.txt disiapkan. Periksa folder unduhan Anda.');
+  });
+  function wipe() { form.reset(); $('rules').replaceChildren(); $('customs').replaceChildren(); before = new Set(); }
+  $('reset').addEventListener('click', () => { wipe(); pick('umum'); });
+  const top = () => scrollTo({ top: document.querySelector('.modes')!.getBoundingClientRect().top + scrollY - 24 });
+  $('send').addEventListener('click', () => { source.value = text(); $('server').hidden = true; mode('tester'); inspect(); top(); });
+
+  // Tester
+  const source = $<HTMLTextAreaElement>('source'), paths = $<HTMLTextAreaElement>('paths'), agent = $<HTMLTextAreaElement>('agent'), address = $<HTMLTextAreaElement>('address');
+  function jump(line: number) {
+    const rows = source.value.split('\n'), start = rows.slice(0, line - 1).reduce((n, r) => n + r.length + 1, 0);
+    source.focus();
+    source.setSelectionRange(start, start + rows[line - 1].length);
+    source.scrollTop = Math.max(0, (line - 4) * parseFloat(getComputedStyle(source).lineHeight));
+  }
+  const lineButton = (line: number, name = `Baris ${line}`) => { const b = el('button', name, 'link') as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', () => jump(line)); return b; };
+  const why = (r: any) => (r.rule ? `${r.rule.type === 'allow' ? 'Allow' : 'Disallow'}: ${r.rule.path}` : r.group ? 'Tidak ada aturan yang cocok' : 'Tidak ada grup untuk bot ini');
+  const chosen = (): Bot[] => {
+    const names = agent.value.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
+    return names.length ? names.map((n) => (bots as Bot[]).find((b) => b.name.toLowerCase() === n.toLowerCase()) ?? { name: n }) : (bots as Bot[]).filter((b) => !b.policy);
+  };
+  // Kelompok yang semua botnya bernasib sama cukup disebut nama kelompoknya.
+  const nameList = (names: Bot[]) => botGroups.flatMap((g) => {
+    const here = names.filter((n) => n.group === g.id);
+    return here.length > 2 && here.length === g.bots.filter((b) => !('policy' in b)).length ? [`semua bot ${g.short}`] : here.map((n) => n.name);
+  }).concat(names.filter((n) => !n.group).map((n) => n.name)).join(', ').replace(/^s/, 'S');
+  function inspect() {
+    const code = source.value, blank = !code.trim();
+    const issues = checkRobots(code) as Issue[], errors = issues.filter((i) => i.level === 'error').length, warns = issues.filter((i) => i.level === 'warn').length;
+    $('verdict').textContent = blank ? 'Belum ada isi' : errors ? `${errors} baris perlu diperbaiki` : warns ? `Tidak ada kesalahan, ${warns} perlu diperiksa` : 'Tidak ada kesalahan';
+    $('verdict').className = blank ? '' : errors ? 'bad' : 'good';
+    $('issues').replaceChildren(...issues.map((i) => issue(i, () => jump(i.line))));
+    const parsed = parseRobots(code), who = chosen();
+    const list = paths.value.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 200);
+    if (blank || !list.length) {
+      $('results').replaceChildren(el('p', blank ? 'Tempel robots.txt dan isi halamannya. Hasilnya langsung muncul di sini.' : 'Isi halaman yang mau diuji. Hasilnya langsung muncul di sini.', 'muted'));
+      return;
+    }
+    $('results').replaceChildren(...list.map((raw) => {
+      const box = el('section', '', 'result'), path = toPath(raw);
+      box.append(el('h3', path ?? raw));
+      if (!path) { box.append(el('p', 'Alamat ini tidak terbaca.')); return box; }
+      const groups = new Map<string, { r: any; names: Bot[] }>();
+      for (const b of who) { const r = testRobots(parsed, b, path), key = r.rule ? `baris ${r.rule.line}` : `grup ${r.group}`; groups.has(key) ? groups.get(key)!.names.push(b) : groups.set(key, { r, names: [b] }); }
+      for (const { r, names } of [...groups.values()].sort((a, b) => Number(a.r.allowed) - Number(b.r.allowed))) {
+        const row = el('div', '', r.allowed ? 'yes' : 'no'), body = el('div');
+        body.append(el('p', who.length > 1 && groups.size === 1 ? 'Semua bot' : nameList(names)));
+        const reason = el('p', '', 'small muted');
+        reason.append(el('span', `${why(r)}${!r.rule && r.group ? ` di grup ${r.group}` : ''} `));
+        if (r.rule) reason.append(lineButton(r.rule.line));
+        body.append(reason);
+        const loose = names.filter((n) => n.loose);
+        if (!r.allowed && loose.length) body.append(el('p', `${loose.map((n) => n.name).join(', ')} bisa tetap masuk karena dipanggil langsung oleh pengguna.`, 'small muted'));
+        row.append(el('b', r.allowed ? 'Diizinkan' : 'Diblokir'), body);
+        box.append(row);
+      }
+      return box;
+    }));
+  }
+  let timer = 0;
+  for (const i of [source, paths, agent]) i.addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(inspect, 150); });
+  $('clear').addEventListener('click', () => { source.value = ''; inspect(); source.focus(); });
+  $('edit').addEventListener('click', () => {
+    const parsed = parseRobots(source.value), got = importRobots(source.value) as { rules: string[]; policy: Record<string, string>; custom: any[]; sitemaps: string[] };
+    wipe();
+    got.rules.forEach((r) => addRule(r));
+    if (!got.rules.length) addRule();
+    all<HTMLSelectElement>('[data-bot]').forEach((s) => { s.value = got.policy[s.dataset.bot!] ?? ''; if (s.selectedIndex < 0) s.value = ''; });
+    got.custom.forEach((c) => addCustom(c));
+    sitemaps.value = got.sitemaps.join('\n');
+    press('');
+    $('about').textContent = 'Memakai isi robots.txt dari tester. Memilih jenis situs akan menambahkan aturannya ke daftar ini.';
+    draw();
+    mode('generator');
+    top();
+    const lost = parsed.lines.filter((l) => !['user-agent', 'allow', 'disallow', 'crawl-delay', 'sitemap'].includes(l.key)).length;
+    say(source.value.trim() ? `Isi tester sudah dipindahkan. Komentar lama${lost ? ` dan ${lost} baris yang tidak dikenal` : ''} tidak ikut.` : '');
+  });
+
+  const answer = (s: { status: number; challenge: boolean }): [string, boolean | null] => {
+    if (s.challenge) return ['Ditahan CAPTCHA', false];
+    if (!s.status) return ['Tidak menjawab', false];
+    if (s.status < 300) return [`Diterima (${s.status})`, true];
+    if (s.status < 400) return [`Dialihkan (${s.status})`, null];
+    if (s.status === 401 || s.status === 403) return [`Ditolak (${s.status})`, false];
+    if (s.status === 429) return ['Dibatasi (429)', false];
+    return [s.status < 500 ? `Halaman bermasalah (${s.status})` : `Server error (${s.status})`, false];
+  };
+  function curl(raw: string) {
+    const s = raw.trim();
+    let url = 'https://situsanda.com/';
+    try { if (s) url = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`).href.replace(/'/g, '%27'); } catch { /* pakai contoh */ }
+    $('curl').textContent = `curl -sI -A 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' '${url}'\n\ncurl -sI -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/143.0.0.0' '${url}'`;
+  }
+  address.addEventListener('input', () => curl(address.value));
+  function show(data: any) {
+    const { robots } = data, html = /^\s*<(!doctype|html)/i.test(robots.text);
+    const ok = robots.status >= 200 && robots.status < 300 && !html;
+    source.value = ok ? robots.text : '';
+    paths.value = data.url;
+    const parsed = parseRobots(source.value), path = toPath(data.url)!;
+    const rows = [{ name: 'Browser biasa', ...data.browser }, ...data.bots];
+    let refused = 0;
+    $('server-rows').replaceChildren(...rows.map((b: any) => {
+      const tr = el('tr'), [label, good] = answer(b), bot = (bots as Bot[]).find((x) => x.name === b.name);
+      if (bot && good === false) refused++;
+      const cells = [el('th', b.name), el('td', label, good === null ? '' : good ? 'yes' : 'no')];
+      (cells[0] as HTMLTableCellElement).scope = 'row';
+      if (bot) { const r = testRobots(parsed, bot, path); cells.push(el('td', r.allowed ? 'Diizinkan' : 'Diblokir', r.allowed ? 'yes' : 'no')); } else cells.push(el('td', 'Tidak berlaku'));
+      tr.append(...cells);
+      return tr;
+    }));
+    const browserOk = answer(data.browser)[1];
+    $('server-title').textContent = browserOk === false ? 'Halaman ini bermasalah, bahkan untuk browser biasa' : refused ? `${refused} dari ${data.bots.length} bot tidak diterima server` : 'Server menerima semua bot yang dites';
+    const google = testRobots(parsed, bots.find((b) => b.name === 'Googlebot')!, path);
+    $('server-note').textContent = [
+      robots.status === 404 || robots.status === 410 ? 'File robots.txt tidak ditemukan, jadi semua bot dianggap boleh masuk.' : html ? 'Alamat robots.txt malah membuka halaman HTML, jadi filenya kemungkinan belum ada.' : robots.status >= 500 || robots.status === 429 || !robots.status ? 'File robots.txt gagal dibuka. Kalau ini berlangsung lama, Google bisa menghentikan crawling.' : ok ? 'robots.txt-nya sudah terisi di bawah dan boleh Anda ubah untuk mencoba aturan lain.' : `File robots.txt dijawab dengan kode ${robots.status}.`,
+      data.noindex && !google.allowed ? 'Halaman ini memakai noindex, tetapi robots.txt memblokirnya, jadi Google tidak bisa membaca noindex itu.' : data.noindex ? 'Halaman ini memakai noindex, jadi tidak akan muncul di Google walaupun bisa dibuka bot.' : '',
+    ].filter(Boolean).join(' ');
+    $('server').hidden = false;
+    inspect();
+    $('server-title').focus({ preventScroll: true });
+  }
+  $('live').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const url = address.value.trim(), status = $('live-status'), button = $<HTMLButtonElement>('fetch');
+    const tell = (t: string, bad = false) => { status.textContent = t; status.classList.toggle('bad', bad); };
+    if (!url) { tell('Isi alamat halamannya dulu.', true); return address.focus(); }
+    button.disabled = true;
+    $('server').hidden = true;
+    tell('Membuka halaman dengan nama beberapa bot...');
+    try {
+      const response = await fetch('/api/robots', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url }) });
+      if (!response.headers.get('content-type')?.includes('json')) throw new Error('no api');
+      const data = await response.json();
+      if (response.ok) { show(data); tell(''); } else tell(data.error, true);
+    } catch {
+      let host = 'situsanda.com';
+      try { host = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`).host; paths.value ||= url; inspect(); } catch { /* alamat contoh saja */ }
+      tell(`Tes langsung tidak tersedia di sini. Buka ${host}/robots.txt di browser, lalu tempel isinya di bawah.`, true);
+    } finally { button.disabled = false; }
+  });
+  for (const i of [address, agent]) i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (i === address) $<HTMLFormElement>('live').requestSubmit(); } });
+
+  function mode(id: string) {
+    for (const m of ['generator', 'tester']) $(m).hidden = m !== id;
+    all('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === id)));
+    history.replaceState(null, '', id === 'tester' ? '#tester' : location.pathname);
+  }
+  all('[data-mode]').forEach((b) => b.addEventListener('click', () => mode(b.dataset.mode!)));
+  if (location.hash === '#tester') mode('tester');
+  form.reset();
+  pick('umum');
+  curl(address.value);
+  inspect();
+</script>
+
+<style>
+  .modes button { padding-inline: 26px; font-size: 1.1rem; }
+  .bench { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 56px; align-items: start; margin-top: 36px; }
+  #form { display: grid; gap: 48px; }
+  h2 { font-size: 1.6rem; }
+  section > h2 + .muted { margin-top: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chips button { min-height: 42px; padding: 5px 15px; border: 1.5px solid #8281b5; border-radius: 999px; background: #fff; cursor: pointer; }
+  .chips.big { margin-bottom: 14px; }
+  .chips.big button { min-height: 46px; padding-inline: 18px; font-weight: 600; }
+  .chips button:hover { border-color: var(--indigo); color: var(--indigo-deep); }
+  .chips button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .quick { margin-top: 24px; }
+
+  .rules { display: grid; gap: 10px; margin: 18px 0 14px; }
+  .rule { grid-template-columns: 138px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+  .rule input { font-family: ui-monospace, Consolas, monospace; font-size: 0.95rem; }
+  .rule select { min-height: 49px; }
+  .rule input::placeholder { font-family: 'Bricolage Grotesque', sans-serif; font-size: 1rem; }
+
+  .group { padding: 18px 0; border-top: 1px solid var(--line); }
+  .group:first-of-type { margin-top: 18px; }
+  .group-head { display: grid; grid-template-columns: minmax(0, 1fr) 208px; gap: 20px; align-items: start; }
+  .group h3 { font-size: 1.15rem; }
+  .group select { min-height: 46px; }
+  summary { font-weight: 600; color: var(--indigo-deep); padding: 6px 0; }
+  .bot { display: grid; grid-template-columns: minmax(0, 1fr) 208px; gap: 4px 20px; align-items: center; padding: 8px 0 8px 16px; border-left: 3px solid var(--lavender); }
+  .bot label span { color: var(--ink-soft); margin-left: 6px; }
+  .bot b { overflow-wrap: anywhere; }
+  .bot > p { grid-column: 1 / -1; }
+
+  .custom { display: grid; gap: 16px; margin: 18px 0; padding-left: 18px; border-left: 3px solid var(--lavender); }
+  .custom:focus-within { border-color: var(--indigo); }
+  #add-custom { margin-top: 14px; }
+  #customs + #add-custom { margin-top: 16px; }
+  .check { display: inline-flex; gap: 10px; align-items: center; cursor: pointer; }
+  .check input { width: 20px; height: 20px; accent-color: var(--indigo); flex: none; }
+
+  .output { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
+  .code-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 4px; }
+  .actions { display: flex; gap: 10px; }
+  pre { margin: 12px 0 0; padding: 18px 0; border-radius: 14px; background: var(--ink); color: #e9e9ff; font: 14px/1.65 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .output pre { max-height: 56vh; overflow-y: auto; }
+  code { font: inherit; }
+  #code :global(span) { display: block; padding: 0 22px; border-left: 4px solid transparent; min-height: 1.65em; }
+  #code :global(.comment) { color: #b9b8e6; }
+  #code :global(.active) { background: #2f2e78; border-color: var(--cyan); }
+  #code :global(.changed) { animation: flash 1s ease-out; }
+  @keyframes flash { from { background: #4a4af0; } }
+  .under { display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: center; margin-top: 10px; }
+  .link, #tester :global(.link), .output :global(.link) { justify-self: start; padding: 6px 0; border: 0; background: none; color: var(--indigo); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; cursor: pointer; }
+  .status { min-height: 1.6em; margin-top: 6px; font-weight: 600; color: #1c6b45; }
+  .status.bad { color: #b01f42; }
+  .issues { list-style: none; margin: 12px 0 0; padding: 0; }
+  .issues :global(li) { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .issues :global(.error b) { color: #b01f42; }
+  .issues :global(.warn b) { color: #80510a; }
+  .issues :global(.tip b) { color: var(--indigo-deep); }
+  .issues :global(p) { overflow-wrap: anywhere; }
+
+  .live { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: end; margin-top: 32px; }
+  .live .button { min-height: 50px; }
+  #server { margin: 12px 0 0; display: grid; gap: 14px; }
+  #server[hidden] { display: none; }
+  #server-title { outline: none; }
+  #server table { max-width: 760px; }
+  #server :global(th), #server :global(td) { padding-right: 20px; }
+  #tester :global(.yes), #tester :global(.yes > b) { color: #1c6b45; }
+  #tester :global(.no), #tester :global(.no > b) { color: #b01f42; }
+  #tester :global(.result .yes > div), #tester :global(.result .no > div) { color: var(--ink); }
+  .test { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  #source { font: 14px/1.6 ui-monospace, Consolas, monospace; overflow: auto; }
+  #verdict { margin-top: 24px; }
+  #verdict.good { color: #1c6b45; }
+  #verdict.bad { color: #b01f42; }
+  .who { margin: 18px 0 26px; }
+  #results :global(.result) { padding: 16px 0; border-top: 1px solid var(--line); }
+  #results :global(h3) { font: 600 1rem/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; margin-bottom: 6px; }
+  #results :global(.result > div) { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; padding: 8px 0; }
+  #results :global(p) { overflow-wrap: anywhere; }
+  .terminal { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .terminal p { max-width: 74ch; margin: 8px 0; }
+  .terminal pre { padding: 18px 22px; }
+
+  @media (max-width: 1000px) {
+    .bench, .test { grid-template-columns: minmax(0, 1fr); gap: 44px; }
+    .output { position: static; max-height: none; overflow: visible; }
+  }
+  @media (max-width: 560px) {
+    .modes { display: flex; }
+    .modes button { flex: 1; padding-inline: 8px; }
+    .rule { grid-template-columns: 138px minmax(0, 1fr); gap: 8px 16px; padding-bottom: 8px; }
+    .rule input { grid-column: 1 / -1; grid-row: 2; }
+    .group-head, .bot, .live { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .live .button { justify-self: start; }
+    pre { font-size: 13px; }
+    #code :global(span) { padding: 0 16px; }
+  }
+</style>

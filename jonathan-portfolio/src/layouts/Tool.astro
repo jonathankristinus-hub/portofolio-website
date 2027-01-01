@@ -1,0 +1,29 @@
+---
+import Base from './Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { tools } from '../data/tools.js';
+import { services } from '../data/services.js';
+import { ids } from '../lib/schema.js';
+const { slug } = Astro.props;
+const tool = tools.find((t) => t.slug === slug);
+const service = services.find((s) => s.slug === tool.service);
+const schema = [{
+  '@type': 'WebApplication', name: tool.name, description: tool.description, url: new URL(Astro.url.pathname, Astro.site).href,
+  applicationCategory: 'BusinessApplication', operatingSystem: 'Web', inLanguage: 'id-ID', isAccessibleForFree: true,
+  creator: { '@id': ids(Astro.site).person },
+}];
+---
+<Base title={tool.title} description={tool.description} schema={schema}>
+  <PageHead title={tool.name} lead={tool.summary} />
+  <section class="section"><div class="wrap"><slot /></div></section>
+  <section class="notes"><div class="wrap">
+    <slot name="notes" />
+    <p>Butuh dikerjakan sekalian? Lihat layanan <a href={`/services/${service.slug}/`}>{service.name}</a>.</p>
+  </div></section>
+</Base>
+<style>
+  .notes { background: var(--mist); padding: clamp(48px, 6vw, 76px) 0; }
+  .notes .wrap { display: grid; gap: 16px; }
+  .notes :global(p) { max-width: 70ch; }
+  .notes :global(h2) { font-size: 1.7rem; }
+</style>

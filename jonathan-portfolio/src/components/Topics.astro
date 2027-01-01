@@ -1,0 +1,54 @@
+---
+import { topicSets } from '../data/topics.js';
+const readable = (p) => (p === '/' ? 'beranda' : p.split('/').at(-1).replaceAll('-', ' '));
+---
+<div id="topik">
+  <div class="segmented" role="group" aria-label="Pilih data">
+    {topicSets.map((s, i) => <button type="button" data-set={s.id} aria-pressed={i === 0 ? 'true' : 'false'}>{s.label}</button>)}
+  </div>
+  {topicSets.map((s, i) => {
+    const max = Math.max(...s.topics.map((t) => t.share));
+    return (
+      <div class="set" data-panel={s.id} hidden={i > 0}>
+        <p class="finding">{s.finding}</p>
+        {s.topics.map((t, k) => (
+          <details open={k === 0}>
+            <summary>
+              <span class="name">{t.name}</span>
+              <span class="track"><i style={`width:${(t.share / max) * 100}%`}></i><b>±{t.share}%<span class="visually-hidden"> {s.measure}</span></b></span>
+            </summary>
+            <ul>{t.examples.map((e) => <li>{e.startsWith('/') ? <a href={`https://suneducationgroup.com${e}`}>{readable(e)}</a> : e}</li>)}</ul>
+          </details>
+        ))}
+      </div>
+    );
+  })}
+</div>
+<script>
+  const root = document.querySelector('#topik')!;
+  const buttons = root.querySelectorAll<HTMLButtonElement>('[data-set]');
+  buttons.forEach((b) => b.addEventListener('click', () => {
+    buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    root.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== b.dataset.set; });
+  }));
+</script>
+<style>
+  .finding { margin: 24px 0 14px; font-size: 1.2rem; font-weight: 600; max-width: 56ch; }
+  details { border-bottom: 1px solid var(--line); }
+  summary { display: grid; grid-template-columns: 18px 260px minmax(0, 1fr); align-items: center; gap: 4px 12px; padding: 12px 0; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: ''; width: 9px; height: 9px; border: solid var(--indigo); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 0.2s; }
+  details[open] summary::before { transform: rotate(45deg); }
+  summary:hover .name { text-decoration: underline; }
+  .name { font-weight: 600; }
+  .track { display: flex; align-items: center; gap: 10px; padding-right: 60px; }
+  .track i { height: 22px; background: var(--indigo); border-radius: 0 4px 4px 0; }
+  .track b { margin-right: -60px; font-weight: 400; }
+  ul { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 18px 30px; }
+  li { padding: 5px 14px; border-radius: 999px; background: var(--lavender); overflow-wrap: anywhere; }
+  li a { color: var(--ink); }
+  @media (max-width: 640px) {
+    summary { grid-template-columns: 18px minmax(0, 1fr); }
+    .track { grid-column: 2; }
+  }
+</style>

@@ -1,0 +1,115 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import TrendChart from '../../components/TrendChart.astro';
+import Topics from '../../components/Topics.astro';
+import { clients, channels, countries } from '../../data/clients.js';
+import { clientNodes } from '../../lib/schema.js';
+const title = 'Portofolio SEO SUN Education oleh Jonathan Kristinus';
+const description = 'SUN Education adalah salah satu website yang pernah saya pegang. Lihat trafik organik, topik keyword, dan negara tujuan yang paling banyak diklik.';
+const sun = clients.find((c) => c.slug === 'sun-education');
+const maxCountry = countries[0][1];
+---
+<Base title={title} description={description} schema={clientNodes(Astro.site, sun, { name: title, description })}>
+  <PageHead title="SUN Education, salah satu website yang pernah saya pegang" lead="Hampir empat tahun saya mengurus SEO-nya, dari sisi teknis, konten, sampai link building." />
+
+  <section class="section">
+    <div class="wrap">
+      <div class="client">
+        <div>
+          <a class="logo" href={sun.url}><img src={sun.logo} alt="Logo SUN Education, bagian dari StudyIn" width="290" height="67" /></a>
+          <h2><a href={sun.url}>{sun.name}</a></h2>
+          <p>{sun.about}</p>
+        </div>
+        <dl>
+          <div><dt>Peran</dt><dd>{sun.role}</dd></div>
+          <div><dt>Periode</dt><dd>{sun.period}</dd></div>
+          <div><dt>Pekerjaan</dt><dd>{sun.work}</dd></div>
+        </dl>
+      </div>
+
+      <div class="split">
+        <div>
+          <h3>Trafik organik terjaga selama hampir empat tahun</h3>
+          <p>Tiap tahun situs ini rata-rata mendapat sekitar 70 ribu sesi organik per bulan atau lebih, dengan 2024 sebagai tahun teramai.</p>
+        </div>
+        <TrendChart />
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h3>Sekitar 85% sesi datang dari pencarian organik</h3>
+      <p class="note">Lebih dari 4 juta dari sekitar 5 juta sesi, Januari 2023 sampai September 2026.</p>
+      <div class="stack" aria-hidden="true">{channels.map((c, i) => <span class={`s${i}`} style={`flex-grow:${c.share}`}></span>)}</div>
+      <ul class="legend">
+        {channels.map((c, i) => <li><span class={`key s${i}`}></span><span>{c.label} <strong>±{c.share}%</strong></span></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="split">
+        <div>
+          <h3>Lebih dari 1 juta klik dari Google dalam 13 bulan</h3>
+          <ul class="facts">
+            <li>Lebih dari 3.000 halaman mendapat klik.</li>
+            <li>Lebih dari 50 ribu query menghasilkan klik, dan lebih dari 90% di antaranya punya posisi rata-rata di 10 besar.</li>
+            <li>Lebih dari 90% klik dari query yang tercatat tidak menyebut nama SUN.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>Klik ke halaman tiap negara tujuan</h4>
+          <ol class="bars">
+            {countries.map(([name, n]) => <li><span>{name}</span><span class="track"><i style={`width:${(n / maxCountry) * 100}%`}></i><b>±{n} ribu</b></span></li>)}
+          </ol>
+          <p class="muted small">Totalnya sekitar 40% dari semua klik. Sebagian besar sisanya masuk ke artikel, banyak di antaranya materi bahasa Inggris.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h3>Winning Keyword Topics</h3>
+      <p class="note">Lihat data selengkapnya.</p>
+      <Topics />
+    </div>
+  </section>
+</Base>
+<style>
+  .client { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px 64px; margin-bottom: clamp(56px, 7vw, 88px); }
+  .logo { display: inline-block; }
+  .client h2 { margin: 24px 0 12px; }
+  .client h2 a { color: inherit; text-decoration-color: var(--indigo); text-decoration-thickness: 2px; }
+  dl { margin: 0; }
+  dl div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 4px 20px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+  dt { color: var(--ink-soft); }
+  dd { margin: 0; }
+  h3 { font-size: clamp(1.5rem, 2.6vw, 2rem); line-height: 1.12; }
+  h4 { margin: 0 0 14px; font-size: 1.05rem; }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 32px 64px; align-items: start; }
+  .split h3 + p { margin-top: 14px; color: var(--ink-soft); }
+  .facts { margin-top: 20px; }
+  .facts li { padding: 12px 0; border-top: 1px solid var(--line); }
+  .band { background: var(--mist); padding: clamp(56px, 7vw, 92px) 0; }
+  .note { margin: 12px 0 28px; color: var(--ink-soft); max-width: 68ch; }
+  .stack { display: flex; gap: 2px; height: 44px; }
+  .stack span { flex-basis: 0; }
+  .stack span:last-child { border-radius: 0 4px 4px 0; }
+  .s0 { background: var(--indigo); }
+  .s1 { background: #7a7af7; }
+  .s2 { background: #a5a5ec; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px 44px; margin-top: 18px; }
+  .legend li { display: flex; gap: 10px; }
+  .key { flex: none; width: 14px; height: 14px; margin-top: 7px; border-radius: 3px; }
+  .bars { display: grid; gap: 2px; margin-bottom: 14px; }
+  .bars li { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 14px; align-items: center; padding: 4px 0; }
+  .track { display: flex; align-items: center; gap: 10px; padding-right: 82px; }
+  .track i { height: 22px; background: var(--indigo); border-radius: 0 4px 4px 0; }
+  .track b { margin-right: -82px; font-weight: 400; font-variant-numeric: tabular-nums; }
+  @media (max-width: 860px) { .client, .split { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 480px) { dl div { grid-template-columns: minmax(0, 1fr); } .bars li { grid-template-columns: 108px minmax(0, 1fr); } }
+</style>

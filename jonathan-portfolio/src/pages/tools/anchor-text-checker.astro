@@ -1,0 +1,70 @@
+---
+import Tool from '../../layouts/Tool.astro';
+import FitInput from '../../components/FitInput.astro';
+const example = `Teks tautan dari laporan backlink. Contoh:
+Toko Akuarium Biru, 24
+tokoakuariumbiru.com, 18
+klik di sini, 9
+aerator kolam, 6`;
+---
+<Tool slug="anchor-text-checker">
+  <div class="tool">
+    <form class="tool-form" id="form">
+      <div class="field"><label for="b">Nama merek</label><FitInput id="b" placeholder="Merek dan variannya. Contoh: toko akuarium biru" desktop={48} /><span class="muted small">Pisahkan dengan koma.</span></div>
+      <div class="field"><label for="k">Keyword target</label><FitInput id="k" placeholder="Kata yang ingin dinaikkan. Contoh: aerator kolam" desktop={48} /></div>
+      <div class="field"><label for="a">Daftar anchor, satu per baris</label><textarea id="a" rows="11" placeholder={example}></textarea><span class="muted small">Jumlah backlink boleh ditulis setelah koma atau tab, misalnya "klik di sini, 9".</span></div>
+    </form>
+    <div class="tool-output">
+      <p class="sum" id="sum" role="status"></p>
+      <ul class="groups" id="groups"></ul>
+    </div>
+  </div>
+  <Fragment slot="notes">
+    <h2>Berapa porsi yang wajar?</h2>
+    <p>Tidak ada rasio resmi. Tautan yang datang dengan sendirinya biasanya memakai nama merek, alamat situs, atau kalimat bebas, karena orang jarang menautkan dengan keyword yang persis. Kalau exact match mendominasi, periksa dari mana tautan itu berasal, lalu bandingkan dengan profil pesaing di halaman satu.</p>
+    <p>Datanya bisa diambil dari laporan anchor di Ahrefs, Semrush, atau bagian Tautan di Search Console.</p>
+  </Fragment>
+</Tool>
+<script>
+  import { profile } from '../../lib/anchor.js';
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const el = (tag: string, text = '') => { const e = document.createElement(tag); e.textContent = text; return e; };
+  const pct = (x: number) => x.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%';
+  function draw() {
+    const p = profile($<HTMLTextAreaElement>('a').value, $<HTMLInputElement>('b').value, $<HTMLInputElement>('k').value);
+    const open = new Set([...document.querySelectorAll<HTMLElement>('#groups details[open]')].map((d) => d.dataset.id));
+    const top = [...p.groups].sort((x, y) => y.count - x.count)[0];
+    $('sum').textContent = p.total
+      ? `${p.total.toLocaleString('id-ID')} tautan. Terbanyak: ${top.label.toLowerCase()}, ${pct(top.share)}.`
+      : 'Tempel daftar anchor untuk mulai.';
+    $('groups').replaceChildren(...(p.total ? p.groups : []).map((g) => {
+      const li = document.createElement('li');
+      const head = el('div'); head.className = 'head';
+      const name = el('b', g.label); const val = el('span', pct(g.share));
+      head.append(name, val);
+      const track = el('div'); track.className = 'track';
+      const bar = el('i'); bar.style.width = g.share + '%'; track.append(bar);
+      li.append(head, track);
+      if (g.anchors.length) {
+        const d = document.createElement('details'); d.dataset.id = g.id; d.open = open.has(g.id);
+        d.append(el('summary', `${g.help}. Lihat ${g.anchors.length} anchor`));
+        const ul = el('ul');
+        ul.append(...g.anchors.map((a) => el('li', `${a.anchor} (${a.count.toLocaleString('id-ID')})`)));
+        d.append(ul); li.append(d);
+      } else { const none = el('p', g.help + '. Tidak ada.'); none.className = 'none'; li.append(none); }
+      return li;
+    }));
+  }
+  $('form').addEventListener('input', draw);
+  $('form').addEventListener('submit', (e) => e.preventDefault());
+  draw();
+</script>
+<style>
+  .sum { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }
+  .groups { display: grid; gap: 20px; }
+  .groups :global(.head) { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+  .groups :global(.track) { height: 16px; background: var(--mist); margin: 4px 0; }
+  .groups :global(.track i) { display: block; height: 100%; background: var(--indigo); border-radius: 0 4px 4px 0; }
+  .groups :global(summary), .groups :global(.none) { color: var(--ink-soft); font-size: 0.95rem; padding: 4px 0; }
+  .groups :global(details li) { padding: 3px 0 3px 18px; overflow-wrap: anywhere; }
+</style>

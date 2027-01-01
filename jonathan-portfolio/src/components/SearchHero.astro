@@ -1,0 +1,182 @@
+---
+import Star from './Star.astro';
+import { answers, starters } from '../data/answers.js';
+import { search } from '../lib/search.js';
+import { person } from '../data/site.js';
+const first = answers[starters[0]];
+const results = search(first.q, answers, 4);
+const display = (u) => 'jonathan' + (u === '/' ? '' : ' › ' + u.replace(/^\/#?/, '').replace(/\/$/, '').replaceAll('/', ' › '));
+---
+<section class="hero">
+  <div class="wrap">
+    <div class="layout">
+      <div class="engine">
+        <h1>Jonathan Kristinus, SEO&nbsp;Specialist di Tangerang</h1>
+        <p class="intro">Halaman ini bekerja seperti mesin pencari. Ketik pertanyaan tentang pengalaman, hasil kerja, atau layanan saya.</p>
+        <p class="tools-link"><a class="button light" href="/tools/">Free SEO tools</a></p>
+        <form class="box" role="search" action="/" method="get">
+          <label class="visually-hidden" for="q">Cari tentang Jonathan Kristinus</label>
+          <input id="q" name="q" type="search" autocomplete="off" enterkeyhint="search" value={first.q} />
+          <button type="submit">Cari</button>
+        </form>
+        <ul class="chips" aria-label="Contoh pertanyaan">
+          {starters.map((i) => <li><button type="button" data-q={answers[i].q}>{answers[i].q}</button></li>)}
+        </ul>
+        <div class="sheet" id="sheet">
+          <div class="answer">
+            <h2><Star /> <span>Jawaban singkat</span></h2>
+            <p id="answer" aria-live="polite">{first.a}</p>
+            <a id="answer-link" href={first.u}>Buka {first.l}</a>
+          </div>
+          <div class="results">
+            <h2 id="results-title">Pertanyaan terkait</h2>
+            <ol id="results">
+              {results.slice(1).map((r) => (
+                <li><button type="button" data-q={r.q}>{r.q}</button><span>{display(r.u)}</span></li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </div>
+      <aside class="panel" aria-label="Profil singkat">
+        <div class="photo"><img src="/jonathan-kristinus.webp" width="549" height="563" alt="Jonathan Kristinus mengenakan jas hitam dan dasi bergaris" fetchpriority="high" /></div>
+        <div class="facts">
+          <p class="name">{person.name}</p>
+          <p>{person.role}</p>
+          <dl>
+            <div><dt>Sejak</dt><dd>{person.since}</dd></div>
+            <div><dt>Terakhir di</dt><dd>SUN Education Group</dd></div>
+            <div><dt>Pendidikan</dt><dd>{person.education}</dd></div>
+            <div><dt>Bahasa</dt><dd>{person.languages}</dd></div>
+          </dl>
+          <p class="links"><a href={person.linkedin}>LinkedIn</a><a href={`https://wa.me/${person.whatsapp}`}>WhatsApp</a><a href={`mailto:${person.email}`}>Email</a></p>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { answers } from '../data/answers.js';
+  import { search } from '../lib/search.js';
+
+  const input = document.querySelector<HTMLInputElement>('#q')!;
+  const sheet = document.querySelector('#sheet')!;
+  const answer = document.querySelector('#answer')!;
+  const link = document.querySelector<HTMLAnchorElement>('#answer-link')!;
+  const list = document.querySelector('#results')!;
+  const title = document.querySelector('#results-title')!;
+  const contact = answers.find((a) => a.u === '/contact/')!;
+  const where = (u: string) => 'jonathan › ' + u.replace(/^\/#?/, '').replace(/\/$/, '').replaceAll('/', ' › ');
+  let shown = '';
+
+  function render(query: string) {
+    const found = search(query, answers, 4);
+    const best = found[0];
+    const key = best ? best.q : 'kosong';
+    if (key !== shown) {
+      sheet.classList.remove('fresh');
+      void (sheet as HTMLElement).offsetWidth;
+      sheet.classList.add('fresh');
+      shown = key;
+    }
+    answer.textContent = best
+      ? best.a
+      : 'Belum ada jawaban untuk pertanyaan itu di situs ini. Coba kata lain, atau tanyakan langsung ke Jonathan.';
+    const target = best ?? contact;
+    link.href = target.u;
+    link.textContent = `Buka ${target.l}`;
+    const related = best ? found.slice(1) : [];
+    for (const a of answers) {
+      if (related.length >= 3) break;
+      if (a !== best && !related.includes(a)) related.push(a);
+    }
+    title.textContent = best ? 'Pertanyaan terkait' : 'Yang bisa ditanyakan';
+    list.replaceChildren(...related.map((r) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.q = r.q; b.textContent = r.q;
+      const s = document.createElement('span'); s.textContent = where(r.u);
+      li.append(b, s);
+      return li;
+    }));
+  }
+
+  let timer = 0;
+  input.addEventListener('focus', () => input.select(), { once: true });
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = window.setTimeout(() => { if (input.value.trim()) render(input.value); }, 180);
+  });
+  input.form!.addEventListener('submit', (e) => {
+    e.preventDefault();
+    clearTimeout(timer);
+    if (input.value.trim()) render(input.value); else input.focus();
+  });
+  document.querySelector('.engine')!.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-q]');
+    if (!b) return;
+    clearTimeout(timer);
+    input.value = b.dataset.q!;
+    render(input.value);
+  });
+  const fromUrl = new URLSearchParams(location.search).get('q');
+  if (fromUrl) { input.value = fromUrl; render(fromUrl); }
+</script>
+
+<style>
+  .hero { background: linear-gradient(var(--indigo) calc(100% - 110px), #fff 0); color: #fff; padding: 34px 0 0; }
+  h1 { font-weight: 800; font-size: clamp(2.4rem, 5vw, 3.9rem); line-height: 1.02; letter-spacing: -0.035em; }
+  .intro { max-width: 56ch; margin: 18px 0 20px; font-size: 1.15rem; }
+  .tools-link { margin-bottom: 26px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; align-items: start; }
+  .box { display: flex; background: #fff; border-radius: 999px; padding: 7px; }
+  .box:focus-within { outline: 4px solid var(--cyan); }
+  .box input { flex: 1; min-width: 0; border: 0; background: none; padding: 12px 8px 12px 24px; font-size: 1.2rem; color: var(--ink); outline: none; }
+  .box button { border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; padding: 0 28px; min-height: 50px; cursor: pointer; }
+  .box button:hover { background: var(--indigo-deep); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 22px; }
+  .chips button { background: none; border: 1.5px solid #a9a9ff; color: #fff; border-radius: 999px; padding: 6px 15px; min-height: 40px; font-size: 0.95rem; cursor: pointer; }
+  .chips button:hover { background: #fff; color: var(--indigo-deep); }
+  .sheet { background: var(--lavender); color: var(--ink); border-radius: 26px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); min-height: 268px; }
+  .sheet h2 { font-size: 1rem; letter-spacing: 0; line-height: 1.4; display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .sheet h2 :global(.star) { color: var(--indigo); }
+  .answer { background: #fff; border-radius: 26px; padding: 26px 28px; box-shadow: 0 0 0 1.5px var(--line); display: flex; flex-direction: column; align-items: flex-start; }
+  .answer p { font-size: 1.22rem; line-height: 1.45; margin-bottom: 18px; }
+  .answer a { font-weight: 600; margin-top: auto; padding: 6px 0; }
+  .results { padding: 26px 26px 18px; }
+  .results :global(li) { padding: 7px 0; }
+  .results :global(button) { display: block; background: none; border: 0; padding: 4px 0; text-align: left; font-weight: 600; line-height: 1.3; color: var(--indigo-deep); cursor: pointer; }
+  .results :global(button:hover) { text-decoration: underline; }
+  .results :global(span) { font-size: 0.88rem; color: var(--ink-soft); }
+  .fresh .answer p { animation: wipe 0.55s ease-out; }
+  .fresh .star { animation: spin 0.55s ease-out; }
+  .answer :global(.star) { flex: none; }
+  .fresh .answer :global(.star) { animation: spin 0.55s ease-out; }
+  @keyframes wipe { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes spin { from { transform: rotate(-90deg) scale(0.4); } }
+  .panel { color: var(--ink); background: #fff; border-radius: 26px; box-shadow: 0 0 0 1.5px var(--line); overflow: hidden; }
+  .photo { background: var(--cyan); padding-top: 22px; }
+  .photo img { width: 100%; }
+  .facts { padding: 18px 24px 20px; font-size: 0.95rem; line-height: 1.4; }
+  .name { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.01em; }
+  dl { margin: 14px 0; display: grid; gap: 7px; }
+  dl div { display: grid; grid-template-columns: 88px minmax(0, 1fr); }
+  dt { color: var(--ink-soft); }
+  dd { margin: 0; }
+  .links { display: flex; gap: 16px; }
+  .links a { padding: 6px 0; font-weight: 600; }
+  @media (max-width: 1020px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .panel { display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+    .photo { display: flex; align-items: flex-end; }
+  }
+  @media (max-width: 680px) {
+    .sheet { grid-template-columns: minmax(0, 1fr); }
+    .box button { padding: 0 20px; }
+    .box input { font-size: 1.05rem; padding-left: 18px; }
+    .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -20px; padding: 3px 20px; scrollbar-width: none; }
+    .chips li { flex: none; }
+    .panel { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

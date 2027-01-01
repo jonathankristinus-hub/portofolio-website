@@ -1,0 +1,6 @@
+---
+// Kolom teks yang cukup tinggi untuk menampilkan seluruh placeholder.
+import { fit } from '../lib/fit.js';
+const { placeholder, desktop, mobile, ...rest } = Astro.props;
+---
+<textarea class="fit" style={fit(placeholder, desktop, mobile)} placeholder={placeholder} rows="1" {...rest}></textarea>

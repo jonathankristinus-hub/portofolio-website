@@ -1,0 +1,130 @@
+---
+import '@fontsource-variable/bricolage-grotesque/opsz.css';
+import fontUrl from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-opsz-normal.woff2?url';
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+import WhatsAppButton from '../components/WhatsAppButton.astro';
+import { person, nav } from '../data/site.js';
+import { tools } from '../data/tools.js';
+import { crumbsFor } from '../lib/site-crumbs.js';
+import { personNode, websiteNode, breadcrumbNode } from '../lib/schema.js';
+
+const { title, description, schema = [], type = 'website', noindex = false, contactBand = true } = Astro.props;
+const crumbs = noindex ? null : await crumbsFor(Astro.url.pathname);
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const image = new URL('/og.png', Astro.site).href;
+const graph = [personNode(Astro.site), websiteNode(Astro.site), ...(crumbs ? [breadcrumbNode(Astro.site, crumbs)] : []), ...schema];
+const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
+const path = Astro.url.pathname;
+---
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="preload" href={fontUrl} as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#3d3df5" />
+    <meta property="og:type" content={type} />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:site_name" content={person.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" is:inline set:html={jsonLd} />
+  </head>
+  <body>
+    <a class="skip" href="#isi">Langsung ke isi</a>
+    <header class="site-header">
+      <div class="wrap head-bar">
+        <a class="brand" href="/"><Logo /><span>{person.name}</span></a>
+        <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+        <nav id="menu" aria-label="Utama">
+          {nav.map((n) => {
+            const link = <a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>{n.label}</a>;
+            return n.href !== '/tools/' ? link : (
+              <div class="nav-group">
+                {link}
+                <button class="sub-toggle" type="button" aria-expanded="false" aria-controls="menu-tools" aria-label="Daftar Free Tools"><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+                <ul class="submenu" id="menu-tools">
+                  {tools.map((t) => <li><a href={`/tools/${t.slug}/`} aria-current={path === `/tools/${t.slug}/` ? 'page' : undefined}>{t.name}</a></li>)}
+                </ul>
+              </div>
+            );
+          })}
+          <a class="button light" href="/contact/">Hubungi saya</a>
+        </nav>
+      </div>
+    </header>
+    <main id="isi"><slot /></main>
+    {contactBand && (
+      <section class="contact-band">
+        <div class="wrap">
+          <h2>Perlu bantuan untuk optimasi atau memperbaiki masalah teknis?</h2>
+          <p>Saya bersedia membantu, konsultasi GRATIS selama 1 Jam, untuk menyelesaikan masalah teknis website ataupun optimasi website Anda.</p>
+          <a class="button light" href="/contact/">Hubungi saya</a>
+        </div>
+      </section>
+    )}
+    <footer class="site-footer">
+      <div class="wrap">
+        <p><strong>{person.name}</strong><br />{person.role} di {person.city}, {person.country}</p>
+        <ul>
+          <li><a href="/services/technical-on-page/">Technical On-Page</a></li>
+          <li><a href="/services/content-writing/">Content Writing</a></li>
+          <li><a href="/services/off-page/">Off-Page</a></li>
+        </ul>
+        <ul>
+          <li><a href="/clients/">Clients</a></li>
+          <li><a href="/tools/">Free Tools</a></li>
+          <li><a href="/articles/">Articles</a></li>
+          <li><a href="/contact/">Hubungi saya</a></li>
+        </ul>
+        <ul>
+          <li><a href={`https://wa.me/${person.whatsapp}`}>WhatsApp {person.whatsappLabel}</a></li>
+          <li><a href={`mailto:${person.email}`}>{person.email}</a></li>
+          <li><a href={person.linkedin}>LinkedIn</a></li>
+        </ul>
+      </div>
+    </footer>
+    <WhatsAppButton />
+    <script>
+      const button = document.querySelector<HTMLButtonElement>('.menu-button')!;
+      const header = document.querySelector('.site-header')!;
+      const set = (open: boolean) => {
+        header.classList.toggle('open', open);
+        button.setAttribute('aria-expanded', String(open));
+      };
+      button.addEventListener('click', () => set(!header.classList.contains('open')));
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if (group.classList.contains('expanded')) { const inside = group.contains(document.activeElement); expand(false); if (inside) toggle.focus(); }
+        else if (header.classList.contains('open')) { set(false); button.focus(); }
+      });
+
+      // Pilihan di bawah Free Tools: terbuka saat disorot mouse, atau lewat tombol panahnya.
+      const group = document.querySelector<HTMLElement>('.nav-group')!;
+      const toggle = group.querySelector<HTMLButtonElement>('.sub-toggle')!;
+      const wide = matchMedia('(min-width: 901px)');
+      let hovered = false, timer = 0;
+      const expand = (open: boolean) => {
+        clearTimeout(timer);
+        group.classList.toggle('expanded', open);
+        toggle.setAttribute('aria-expanded', String(open));
+      };
+      group.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && wide.matches && !group.classList.contains('expanded')) { hovered = true; expand(true); } else clearTimeout(timer); });
+      group.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && wide.matches) { hovered = false; timer = window.setTimeout(() => expand(false), 180); } });
+      toggle.addEventListener('click', () => { if (hovered) hovered = false; else expand(!group.classList.contains('expanded')); });
+      group.addEventListener('focusout', (e) => { if (wide.matches && e.relatedTarget && !group.contains(e.relatedTarget as Node)) expand(false); });
+      document.addEventListener('pointerdown', (e) => { if (wide.matches && !group.contains(e.target as Node)) expand(false); });
+    </script>
+  </body>
+</html>

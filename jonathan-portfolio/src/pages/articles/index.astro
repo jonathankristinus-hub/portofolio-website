@@ -1,0 +1,11 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import ArticleList from '../../components/ArticleList.astro';
+const articles = (await getCollection('articles')).sort((a, b) => b.data.published - a.data.published || a.data.order - b.data.order);
+---
+<Base title="Articles: Catatan SEO dari Jonathan Kristinus" description="Artikel SEO berbahasa Indonesia tentang profesi SEO specialist, technical on-page, dan cara membaca data Ahrefs serta Semrush.">
+  <PageHead title="Articles" lead="Tulisan tentang SEO, dari istilah dasar sampai cara membaca data." />
+  <section class="section"><div class="wrap"><ArticleList articles={articles} /></div></section>
+</Base>

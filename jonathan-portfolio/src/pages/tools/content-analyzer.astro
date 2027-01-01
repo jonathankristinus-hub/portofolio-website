@@ -1,0 +1,105 @@
+---
+import Tool from '../../layouts/Tool.astro';
+import FitInput from '../../components/FitInput.astro';
+---
+<Tool slug="content-analyzer">
+  <div class="tool">
+    <form class="tool-form" id="form">
+      <div class="field"><label for="text">Naskah</label><textarea id="text" rows="16" placeholder="Tempel naskah artikel, minimal beberapa paragraf. Contoh: Biaya hidup di Singapura untuk mahasiswa bergantung pada tempat tinggal. Sewa kamar menjadi pengeluaran terbesar, lalu makan dan transportasi."></textarea></div>
+      <div class="field"><label for="k">Keyword target</label><FitInput id="k" placeholder="Frasa yang ditargetkan. Contoh: biaya hidup" desktop={48} /></div>
+      <button class="button ghost" type="button" id="clear">Kosongkan naskah</button>
+    </form>
+    <div class="tool-output" id="output">
+      <dl class="stats">
+        <div><dt>Kata</dt><dd id="words"></dd></div>
+        <div><dt>Kalimat</dt><dd id="sentences"></dd></div>
+        <div><dt>Kata per kalimat</dt><dd id="average"></dd></div>
+        <div><dt>Waktu baca</dt><dd id="minutes"></dd></div>
+      </dl>
+      <p id="key-note" role="status"></p>
+      <div>
+        <div class="grams-head">
+          <h2>Frasa tersering</h2>
+          <div class="segmented" role="group" aria-label="Panjang frasa">
+            <button type="button" data-n="1" aria-pressed="false">1 kata</button>
+            <button type="button" data-n="2" aria-pressed="true">2 kata</button>
+            <button type="button" data-n="3" aria-pressed="false">3 kata</button>
+          </div>
+        </div>
+        <ol class="grams" id="grams"></ol>
+      </div>
+      <div><h2>Kalimat di atas 25 kata</h2><ul class="long" id="long"></ul></div>
+    </div>
+  </div>
+  <Fragment slot="notes">
+    <h2>Cara membaca hasilnya</h2>
+    <p>Frasa tersering menunjukkan topik yang benar-benar dibahas naskah. Kalau frasa di urutan atas tidak berhubungan dengan keyword target, naskahnya melenceng. Google tidak punya angka kepadatan keyword yang ideal, jadi jangan menambah keyword hanya untuk menaikkan hitungan.</p>
+    <p>Kata umum seperti "yang", "dan", atau "the" tidak dihitung di awal dan akhir frasa. Batas 25 kata per kalimat adalah patokan keterbacaan, bukan aturan.</p>
+  </Fragment>
+</Tool>
+<script>
+  import { analyze, ngrams, countPhrase, getWords } from '../../lib/text.js';
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const area = $<HTMLTextAreaElement>('text');
+  let n = 2;
+  const nf = (x: number, d = 0) => x.toLocaleString('id-ID', { maximumFractionDigits: d });
+  const item = (text: string) => { const li = document.createElement('li'); li.className = 'empty'; li.textContent = text; return li; };
+
+  function draw() {
+    const text = area.value;
+    const a = analyze(text);
+    $('words').textContent = nf(a.words);
+    $('sentences').textContent = nf(a.sentences);
+    $('average').textContent = nf(a.average, 1);
+    $('minutes').textContent = a.minutes ? `${a.minutes} menit` : '0';
+    const key = $<HTMLInputElement>('k').value.trim();
+    const c = countPhrase(text, key);
+    const early = key && countPhrase(getWords(text).slice(0, 100).join(' '), key) > 0;
+    $('key-note').textContent = !key || !a.words ? '' : c
+      ? `"${key}" muncul ${nf(c)} kali${early ? ', termasuk di 100 kata pertama.' : ', tetapi belum ada di 100 kata pertama.'}`
+      : `"${key}" belum muncul di naskah ini.`;
+    const grams = ngrams(text, n);
+    const max = grams[0]?.count ?? 1;
+    $('grams').replaceChildren(...(grams.length ? grams.map((g) => {
+      const li = document.createElement('li');
+      const s = document.createElement('span'); s.textContent = g.gram;
+      const bar = document.createElement('i'); bar.style.width = `${(g.count / max) * 100}%`;
+      const track = document.createElement('div'); track.append(bar);
+      const b = document.createElement('b'); b.textContent = `${g.count}×`;
+      li.append(s, track, b);
+      return li;
+    }) : [item(a.words ? 'Belum ada frasa yang berulang. Coba frasa yang lebih pendek.' : 'Tempel naskah di kolom sebelah untuk mulai.')]));
+    $('long').replaceChildren(...(a.long.length ? a.long.slice(0, 5).map((s) => {
+      const li = document.createElement('li');
+      const b = document.createElement('b'); b.textContent = `${s.words} kata`;
+      const p = document.createElement('span'); p.textContent = s.text;
+      li.append(b, p);
+      return li;
+    }) : [item(a.words ? 'Tidak ada. Semua kalimat 25 kata atau kurang.' : 'Belum ada naskah.')]));
+  }
+  let timer = 0;
+  $('form').addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(draw, 120); });
+  $('form').addEventListener('submit', (e) => e.preventDefault());
+  $('clear').addEventListener('click', () => { area.value = ''; draw(); area.focus(); });
+  document.querySelectorAll<HTMLButtonElement>('[data-n]').forEach((b, _, all) => b.addEventListener('click', () => {
+    n = Number(b.dataset.n);
+    all.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    draw();
+  }));
+  draw();
+</script>
+<style>
+  h2 { font-size: 1.4rem; }
+  #clear { justify-self: start; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; }
+  .stats dt { color: var(--ink-soft); font-size: 0.95rem; }
+  .stats dd { margin: 0; font-size: 1.9rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+  #key-note:not(:empty) { background: var(--lavender); padding: 12px 18px; border-radius: 8px; }
+  .grams-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .grams :global(li:not(.empty)) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 14px; align-items: center; padding: 6px 0; }
+  .grams :global(i) { display: block; height: 14px; background: var(--indigo); border-radius: 0 4px 4px 0; }
+  .grams :global(b) { font-weight: 400; text-align: right; }
+  .long :global(li:not(.empty)) { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .grams :global(.empty), .long :global(.empty) { color: var(--ink-soft); padding: 8px 0; }
+  @media (max-width: 520px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

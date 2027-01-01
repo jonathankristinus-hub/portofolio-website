@@ -1,0 +1,53 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import { services } from '../../data/services.js';
+import { ids } from '../../lib/schema.js';
+export function getStaticPaths() {
+  return services.map((service) => ({ params: { slug: service.slug }, props: { service } }));
+}
+const { service: s } = Astro.props;
+const others = services.filter((x) => x !== s);
+const schema = [{
+  '@type': 'Service', name: s.title, serviceType: s.name, description: s.description,
+  url: new URL(Astro.url.pathname, Astro.site).href, provider: { '@id': ids(Astro.site).person },
+  areaServed: { '@type': 'Country', name: 'Indonesia' },
+}];
+---
+<Base title={`${s.title} | Jonathan Kristinus`} description={s.description} schema={schema}>
+  <PageHead title={s.title} lead={s.lead}>
+    <p><a class="button light" href={`/contact/?layanan=${s.slug}`}>Tanya soal {s.name}</a></p>
+  </PageHead>
+  <section class="section">
+    <div class="wrap cols">
+      <h2>Yang dikerjakan</h2>
+      <dl>{s.scope.map(([name, text]) => <div><dt>{name}</dt><dd>{text}</dd></div>)}</dl>
+    </div>
+  </section>
+  <section class="proof">
+    <div class="wrap cols"><h2>Pengalaman terkait</h2><p>{s.proof} <a href="/#hasil">Lihat datanya</a></p></div>
+  </section>
+  <section class="section">
+    <div class="wrap cols">
+      <h2>Kapan tidak cocok</h2>
+      <div class="end">
+        <p>{s.notFor}</p>
+        <p><a class="button ghost" href={s.tool.href}>{s.tool.label}</a></p>
+        <p class="muted">Layanan lain: {others.map((o, i) => <>{i > 0 && ' dan '}<a href={`/services/${o.slug}/`}>{o.name}</a></>)}.</p>
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 24px 56px; }
+  dl { margin: 0; }
+  dl div { padding: 18px 0; border-bottom: 1px solid var(--line); }
+  dl div:first-child { padding-top: 6px; }
+  dt { font-weight: 700; font-size: 1.3rem; letter-spacing: -0.01em; }
+  dd { margin: 4px 0 0; max-width: 62ch; }
+  .proof { background: var(--lavender); padding: clamp(48px, 6vw, 76px) 0; }
+  .proof p { font-size: 1.3rem; line-height: 1.5; max-width: 54ch; }
+  .end { display: grid; gap: 22px; justify-items: start; }
+  .end p { max-width: 62ch; }
+  @media (max-width: 760px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+</style>

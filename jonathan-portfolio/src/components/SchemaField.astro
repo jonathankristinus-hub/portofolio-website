@@ -1,0 +1,15 @@
+---
+import FitInput from './FitInput.astro';
+const { field, path, id } = Astro.props;
+const inner = path.includes('.');
+const mode = field.kind === 'url' ? 'url' : field.kind === 'number' ? 'text' : undefined;
+---
+<div class="field">
+  <label for={id}>{field.label} <span class="prop">{field.prop}</span></label>
+  {field.kind === 'pick' ? (
+    <select id={id} data-key={path} class="unset">
+      <option value="">{field.ph}</option>
+      {field.options.map(([value, label]) => <option value={value}>{label}</option>)}
+    </select>
+  ) : <FitInput id={id} data-key={path} inputmode={mode} placeholder={field.ph} mobile={inner ? 28 : 32} spellcheck="false" />}
+</div>
