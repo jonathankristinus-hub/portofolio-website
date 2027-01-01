@@ -52,7 +52,7 @@ const max = Math.max(...competitors.map((c) => c.traffic));
   .bars { display: grid; gap: 4px; margin-bottom: 18px; }
   li { display: grid; grid-template-columns: 210px minmax(0, 1fr); align-items: center; gap: 16px; padding: 7px 0; }
   .track { display: flex; align-items: center; gap: 12px; padding-right: 84px; }
-  .bar { height: 22px; min-width: 3px; background: #b4b4dd; border-radius: 0 4px 4px 0; transition: width 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .bar { height: 22px; min-width: 3px; background: var(--bar-soft); border-radius: 0 4px 4px 0; transition: width 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .value { white-space: nowrap; margin-right: -84px; font-variant-numeric: tabular-nums; }
   .own .bar { background: var(--indigo); }
   .own { font-weight: 700; }

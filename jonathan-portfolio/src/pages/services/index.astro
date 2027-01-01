@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
 import PageHead from '../../components/PageHead.astro';
 import { services } from '../../data/services.js';
 ---
@@ -8,7 +9,7 @@ import { services } from '../../data/services.js';
   <div class="wrap list">
     {services.map((s) => (
       <article>
-        <h2><a href={`/services/${s.slug}/`}>{s.name}</a></h2>
+        <h2 class="with-icon"><span class="tile"><Icon name={s.slug} /></span><a href={`/services/${s.slug}/`}>{s.name}</a></h2>
         <div>
           <p>{s.summary}</p>
           <ul>{s.scope.map(([name]) => <li>{name}</li>)}</ul>
@@ -21,7 +22,8 @@ import { services } from '../../data/services.js';
   .list { padding-block: 24px 80px; }
   article { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px 48px; padding: 44px 0; border-bottom: 1px solid var(--line); }
   article:last-child { border: 0; }
-  h2 a { color: var(--indigo); text-decoration: none; }
+  h2 { align-self: start; }
+  h2 a { color: var(--link); text-decoration: none; }
   h2 a:hover { text-decoration: underline; }
   p { font-size: 1.2rem; }
   ul { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 24px; margin-top: 18px; color: var(--ink-soft); }

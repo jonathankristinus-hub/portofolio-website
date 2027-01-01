@@ -1,0 +1,24 @@
+---
+// Gaya untuk isi panjang: artikel, halaman dari CMS, dan halaman klien.
+---
+<article class="prose"><slot /></article>
+<style>
+  .prose { max-width: 68ch; }
+  .prose :global(> *) { margin-block: 0 1.1em; }
+  .prose :global(h2) { font-size: 1.85rem; margin-top: 1.7em; margin-bottom: 0.5em; }
+  .prose :global(h2:first-child) { margin-top: 0; }
+  .prose :global(> p:first-child) { font-size: 1.25rem; line-height: 1.5; }
+  .prose :global(ul), .prose :global(ol) { padding-left: 1.3em; }
+  .prose :global(ul) { list-style: disc; }
+  .prose :global(ol) { list-style: decimal; }
+  .prose :global(li) { padding: 3px 0; }
+  .prose :global(li::marker) { color: var(--link); }
+  .prose :global(table) { font-size: 0.97rem; display: block; overflow-x: auto; }
+  .prose :global(td), .prose :global(th) { min-width: 120px; }
+  .prose :global(code) { background: var(--mist); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+  .prose :global(img) { height: auto; border-radius: 8px; }
+  .prose :global(figure) { margin-inline: 0; overflow-x: auto; }
+  .prose :global(figcaption) { margin-top: 8px; color: var(--ink-soft); font-size: 0.95rem; }
+  .prose :global(pre) { overflow-x: auto; padding: 18px 20px; border-radius: 12px; background: var(--night); color: #e9e9ff; }
+  .prose :global(pre code) { background: none; padding: 0; }
+</style>

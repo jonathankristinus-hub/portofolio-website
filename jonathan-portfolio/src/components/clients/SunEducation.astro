@@ -1,14 +1,22 @@
 ---
 import Base from '../../layouts/Base.astro';
-import PageHead from '../../components/PageHead.astro';
-import TrendChart from '../../components/TrendChart.astro';
-import Topics from '../../components/Topics.astro';
-import { clients, channels, countries } from '../../data/clients.js';
+import PageHead from '../PageHead.astro';
+import TrendChart from '../TrendChart.astro';
+import CompetitorChart from '../CompetitorChart.astro';
+import RankShare from '../RankShare.astro';
+import ClientLogo from '../ClientLogo.astro';
+import ClientBody from './ClientBody.astro';
+import Topics from '../Topics.astro';
+import { channels, countries } from '../../data/clients.js';
+import { conversions, aiOverviews } from '../../data/results.js';
 import { clientNodes } from '../../lib/schema.js';
 const title = 'Portofolio SEO SUN Education oleh Jonathan Kristinus';
 const description = 'SUN Education adalah salah satu website yang pernah saya pegang. Lihat trafik organik, topik keyword, dan negara tujuan yang paling banyak diklik.';
-const sun = clients.find((c) => c.slug === 'sun-education');
+const { client: sun } = Astro.props;
 const maxCountry = countries[0][1];
+const fmt = (n) => n.toLocaleString('id-ID');
+const maxConv = Math.max(...conversions.map((c) => c.y2025));
+const { queries } = aiOverviews.find((a) => a.slug === sun.slug);
 ---
 <Base title={title} description={description} schema={clientNodes(Astro.site, sun, { name: title, description })}>
   <PageHead title="SUN Education, salah satu website yang pernah saya pegang" lead="Hampir empat tahun saya mengurus SEO-nya, dari sisi teknis, konten, sampai link building." />
@@ -17,7 +25,7 @@ const maxCountry = countries[0][1];
     <div class="wrap">
       <div class="client">
         <div>
-          <a class="logo" href={sun.url}><img src={sun.logo} alt="Logo SUN Education, bagian dari StudyIn" width="290" height="67" /></a>
+          <a class="logo" href={sun.url}><ClientLogo client={sun} alt="Logo SUN Education, bagian dari StudyIn" /></a>
           <h2><a href={sun.url}>{sun.name}</a></h2>
           <p>{sun.about}</p>
         </div>
@@ -71,13 +79,51 @@ const maxCountry = countries[0][1];
     </div>
   </section>
 
-  <section class="band">
+  <section class="band" id="hasil">
+    <div class="wrap">
+      <CompetitorChart />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap split even">
+      <div>
+        <h3>Sebaran posisi keyword</h3>
+        <p class="note">Ahrefs dan Semrush membaca situs yang sama dengan basis data berbeda, jadi keduanya ditampilkan. <a href="/articles/perbedaan-data-ahrefs-dan-semrush/">Kenapa angkanya bisa sejauh ini</a></p>
+        <RankShare />
+      </div>
+      <div id="konversi">
+        <h3>Kontak dari situs</h3>
+        <p class="note">Orang yang menelepon atau mengisi formulir lewat situs SUN Education.</p>
+        {conversions.map((c) => (
+          <div class="conv">
+            <h4>{c.label}</h4>
+            <div class="conv-row"><span>2024</span><i style={`width:${(c.y2024 / maxConv) * 62}%`}></i><b>±{fmt(c.y2024)}</b></div>
+            <div class="conv-row new"><span>2025</span><i style={`width:${(c.y2025 / maxConv) * 62}%`}></i><b>±{fmt(c.y2025)}</b></div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="ai">
+    <div class="wrap split">
+      <div>
+        <h3>Empat pencarian yang jawaban AI-nya mengutip SUN Education</h3>
+        <p>Dicatat dari Ringkasan AI Google pada Juli 2026, dan hasilnya bisa berubah.</p>
+      </div>
+      <ul class="facts">{queries.map((q) => <li>{q.q}</li>)}</ul>
+    </div>
+  </section>
+
+  <section class="section">
     <div class="wrap">
       <h3>Winning Keyword Topics</h3>
       <p class="note">Lihat data selengkapnya.</p>
       <Topics />
     </div>
   </section>
+  <ClientBody client={sun} />
 </Base>
 <style>
   .client { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px 64px; margin-bottom: clamp(56px, 7vw, 88px); }
@@ -92,6 +138,14 @@ const maxCountry = countries[0][1];
   h4 { margin: 0 0 14px; font-size: 1.05rem; }
   .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 32px 64px; align-items: start; }
   .split h3 + p { margin-top: 14px; color: var(--ink-soft); }
+  .even { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .conv { margin-bottom: 26px; }
+  .conv h4 { margin-bottom: 8px; }
+  .conv-row { display: flex; align-items: center; gap: 12px; padding: 3px 0; font-variant-numeric: tabular-nums; }
+  .conv-row i { height: 22px; background: var(--bar-soft); border-radius: 0 4px 4px 0; }
+  .conv-row b { font-weight: 400; }
+  .conv-row.new i { background: var(--indigo); }
+  .conv-row.new b { font-weight: 700; }
   .facts { margin-top: 20px; }
   .facts li { padding: 12px 0; border-top: 1px solid var(--line); }
   .band { background: var(--mist); padding: clamp(56px, 7vw, 92px) 0; }
@@ -100,8 +154,8 @@ const maxCountry = countries[0][1];
   .stack span { flex-basis: 0; }
   .stack span:last-child { border-radius: 0 4px 4px 0; }
   .s0 { background: var(--indigo); }
-  .s1 { background: #7a7af7; }
-  .s2 { background: #a5a5ec; }
+  .s1 { background: var(--q2); }
+  .s2 { background: var(--q3); }
   .legend { display: flex; flex-wrap: wrap; gap: 14px 44px; margin-top: 18px; }
   .legend li { display: flex; gap: 10px; }
   .key { flex: none; width: 14px; height: 14px; margin-top: 7px; border-radius: 3px; }
@@ -110,6 +164,6 @@ const maxCountry = countries[0][1];
   .track { display: flex; align-items: center; gap: 10px; padding-right: 82px; }
   .track i { height: 22px; background: var(--indigo); border-radius: 0 4px 4px 0; }
   .track b { margin-right: -82px; font-weight: 400; font-variant-numeric: tabular-nums; }
-  @media (max-width: 860px) { .client, .split { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 860px) { .client, .split, .even { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 480px) { dl div { grid-template-columns: minmax(0, 1fr); } .bars li { grid-template-columns: 108px minmax(0, 1fr); } }
 </style>

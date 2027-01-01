@@ -1,0 +1,6 @@
+---
+// Tulisan bebas dari editor CMS. Tidak tampil kalau kosong. HTML-nya sudah disaring src/lib/cms-clean.js.
+import Prose from '../Prose.astro';
+const { client } = Astro.props;
+---
+{client.html && <section class="section"><div class="wrap"><Prose><Fragment set:html={client.html} /></Prose></div></section>}

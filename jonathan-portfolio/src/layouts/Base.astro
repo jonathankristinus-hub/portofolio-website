@@ -4,8 +4,14 @@ import fontUrl from '@fontsource-variable/bricolage-grotesque/files/bricolage-gr
 import '../styles/global.css';
 import Logo from '../components/Logo.astro';
 import WhatsAppButton from '../components/WhatsAppButton.astro';
+import ThemeToggle from '../components/ThemeToggle.astro';
+import Icon from '../components/Icon.astro';
+import ContactLinks from '../components/ContactLinks.astro';
+import ConsultForm from '../components/ConsultForm.astro';
+import ToTop from '../components/ToTop.astro';
 import { person, nav } from '../data/site.js';
 import { tools } from '../data/tools.js';
+import { cms } from '../data/cms.js';
 import { crumbsFor } from '../lib/site-crumbs.js';
 import { personNode, websiteNode, breadcrumbNode } from '../lib/schema.js';
 
@@ -39,6 +45,14 @@ const path = Astro.url.pathname;
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      // Dijalankan sebelum halaman digambar supaya tidak berkedip. Tanpa pilihan tersimpan, ikut pengaturan perangkat.
+      (() => {
+        let saved;
+        try { saved = localStorage.getItem('theme'); } catch {}
+        document.documentElement.dataset.theme = saved === 'dark' || saved === 'light' ? saved : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      })();
+    </script>
     <script type="application/ld+json" is:inline set:html={jsonLd} />
   </head>
   <body>
@@ -55,7 +69,7 @@ const path = Astro.url.pathname;
                 {link}
                 <button class="sub-toggle" type="button" aria-expanded="false" aria-controls="menu-tools" aria-label="Daftar Free Tools"><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
                 <ul class="submenu" id="menu-tools">
-                  {tools.map((t) => <li><a href={`/tools/${t.slug}/`} aria-current={path === `/tools/${t.slug}/` ? 'page' : undefined}>{t.name}</a></li>)}
+                  {tools.map((t) => <li><a href={`/tools/${t.slug}/`} aria-current={path === `/tools/${t.slug}/` ? 'page' : undefined}><Icon name={t.slug} size={20} />{t.name}</a></li>)}
                 </ul>
               </div>
             );
@@ -66,11 +80,13 @@ const path = Astro.url.pathname;
     </header>
     <main id="isi"><slot /></main>
     {contactBand && (
-      <section class="contact-band">
+      <section class="contact-band" id="konsultasi">
         <div class="wrap">
-          <h2>Perlu bantuan untuk optimasi atau memperbaiki masalah teknis?</h2>
-          <p>Saya bersedia membantu, konsultasi GRATIS selama 1 Jam, untuk menyelesaikan masalah teknis website ataupun optimasi website Anda.</p>
-          <a class="button light" href="/contact/">Hubungi saya</a>
+          <div class="invite">
+            <h2>Perlu bantuan untuk optimasi atau memperbaiki masalah teknis?</h2>
+            <p>Saya bersedia membantu, konsultasi GRATIS selama 1 Jam, untuk menyelesaikan masalah teknis website ataupun optimasi website Anda.</p>
+          </div>
+          <div class="ask-card"><ConsultForm /></div>
         </div>
       </section>
     )}
@@ -87,14 +103,12 @@ const path = Astro.url.pathname;
           <li><a href="/tools/">Free Tools</a></li>
           <li><a href="/articles/">Articles</a></li>
           <li><a href="/contact/">Hubungi saya</a></li>
+          {cms.pages?.map((p) => <li><a href={`/${p.slug}/`}>{p.title}</a></li>)}
         </ul>
-        <ul>
-          <li><a href={`https://wa.me/${person.whatsapp}`}>WhatsApp {person.whatsappLabel}</a></li>
-          <li><a href={`mailto:${person.email}`}>{person.email}</a></li>
-          <li><a href={person.linkedin}>LinkedIn</a></li>
-        </ul>
+        <ContactLinks />
       </div>
     </footer>
+    <div class="corner"><ThemeToggle /><ToTop /></div>
     <WhatsAppButton />
     <script>
       const button = document.querySelector<HTMLButtonElement>('.menu-button')!;

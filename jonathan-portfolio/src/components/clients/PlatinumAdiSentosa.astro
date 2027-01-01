@@ -1,0 +1,58 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../PageHead.astro';
+import ClientLogo from '../ClientLogo.astro';
+import ClientBody from './ClientBody.astro';
+import { aiOverviews } from '../../data/results.js';
+import { clientNodes } from '../../lib/schema.js';
+const title = 'Artikel SEO Platinum Adi Sentosa, Jonathan Kristinus';
+const description = 'Saya menulis tujuh artikel SEO per bulan tentang ikan hias untuk PT Platinum Adi Sentosa. Tiga di antaranya jadi sumber di Ringkasan AI Google.';
+const { client } = Astro.props;
+const { queries } = aiOverviews.find((a) => a.slug === client.slug);
+---
+<Base title={title} description={description} schema={clientNodes(Astro.site, client, { name: title, description })}>
+  <PageHead title="Artikel ikan hias untuk Platinum Adi Sentosa" lead="Sejak Januari 2024 saya menulis tujuh artikel SEO setiap bulan untuk situs ini." />
+
+  <section class="section">
+    <div class="wrap client">
+      <div>
+        <a class="logo" href={client.url}><ClientLogo client={client} alt="Logo PT Platinum Adi Sentosa" /></a>
+        <h2><a href={client.url}>{client.name}</a></h2>
+        <p>{client.about} Mereka distributor resmi merek seperti JPD, Mizuho, Hi-Silk, Trident Aquacare, dan Matala.</p>
+      </div>
+      <dl>
+        <div><dt>Peran</dt><dd>{client.role}</dd></div>
+        <div><dt>Periode</dt><dd>{client.period}</dd></div>
+        <div><dt>Pekerjaan</dt><dd>{client.work}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="band" id="ai">
+    <div class="wrap split">
+      <div>
+        <h3>Tiga artikel yang dikutip Ringkasan AI Google</h3>
+        <p>Artikelnya tampil sebagai sumber untuk tiga pencarian ini. Dicatat Juli 2026, dan hasilnya bisa berubah.</p>
+      </div>
+      <ul>{queries.map((q) => <li><a href={q.url}>{q.q}</a></li>)}</ul>
+    </div>
+  </section>
+  <ClientBody client={client} />
+</Base>
+<style>
+  .client { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px 64px; }
+  .logo { display: inline-block; text-decoration: none; }
+  .client h2 { margin: 24px 0 12px; }
+  .client h2 a { color: inherit; text-decoration-color: var(--indigo); text-decoration-thickness: 2px; }
+  dl { margin: 0; }
+  dl div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 4px 20px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+  dt { color: var(--ink-soft); }
+  dd { margin: 0; }
+  .band { background: var(--mist); padding: clamp(56px, 7vw, 92px) 0; }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px 64px; align-items: start; }
+  .split h3 { font-size: clamp(1.5rem, 2.6vw, 2rem); line-height: 1.12; }
+  .split h3 + p { margin-top: 14px; color: var(--ink-soft); }
+  .split li { padding: 14px 0; border-top: 1px solid var(--line); font-size: 1.2rem; font-weight: 600; }
+  @media (max-width: 860px) { .client, .split { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 480px) { dl div { grid-template-columns: minmax(0, 1fr); } }
+</style>

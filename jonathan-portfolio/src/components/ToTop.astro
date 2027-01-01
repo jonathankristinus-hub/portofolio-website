@@ -1,0 +1,17 @@
+<button class="to-top" type="button" aria-label="Kembali ke atas" hidden>
+  <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+</button>
+<script>
+  const button = document.querySelector<HTMLButtonElement>('.to-top')!;
+  const check = () => { button.hidden = scrollY < 500; };
+  addEventListener('scroll', check, { passive: true });
+  check();
+  button.addEventListener('click', () => {
+    scrollTo({ top: 0 });
+    // Fokus ikut pindah supaya tombol Tab berikutnya mulai dari atas.
+    document.querySelector<HTMLElement>('.brand')!.focus({ preventScroll: true });
+  });
+</script>
+<style>
+  .to-top[hidden] { display: none; }
+</style>

@@ -456,11 +456,11 @@ const states = [['', 'Ikuti aturan umum'], ['open', 'Buka semua halaman'], ['blo
   h2 { font-size: 1.6rem; }
   section > h2 + .muted { margin-top: 6px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  .chips button { min-height: 42px; padding: 5px 15px; border: 1.5px solid #8281b5; border-radius: 999px; background: #fff; cursor: pointer; }
+  .chips button { min-height: 42px; padding: 5px 15px; border: 1.5px solid var(--field); border-radius: 999px; background: var(--card); cursor: pointer; }
   .chips.big { margin-bottom: 14px; }
   .chips.big button { min-height: 46px; padding-inline: 18px; font-weight: 600; }
-  .chips button:hover { border-color: var(--indigo); color: var(--indigo-deep); }
-  .chips button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .chips button:hover { border-color: var(--indigo); color: var(--link-deep); }
+  .chips button[aria-pressed='true'] { background: var(--solid); border-color: var(--solid); color: var(--on-solid); }
   .quick { margin-top: 24px; }
 
   .rules { display: grid; gap: 10px; margin: 18px 0 14px; }
@@ -474,7 +474,7 @@ const states = [['', 'Ikuti aturan umum'], ['open', 'Buka semua halaman'], ['blo
   .group-head { display: grid; grid-template-columns: minmax(0, 1fr) 208px; gap: 20px; align-items: start; }
   .group h3 { font-size: 1.15rem; }
   .group select { min-height: 46px; }
-  summary { font-weight: 600; color: var(--indigo-deep); padding: 6px 0; }
+  summary { font-weight: 600; color: var(--link-deep); padding: 6px 0; }
   .bot { display: grid; grid-template-columns: minmax(0, 1fr) 208px; gap: 4px 20px; align-items: center; padding: 8px 0 8px 16px; border-left: 3px solid var(--lavender); }
   .bot label span { color: var(--ink-soft); margin-left: 6px; }
   .bot b { overflow-wrap: anywhere; }
@@ -490,7 +490,7 @@ const states = [['', 'Ikuti aturan umum'], ['open', 'Buka semua halaman'], ['blo
   .output { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
   .code-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 4px; }
   .actions { display: flex; gap: 10px; }
-  pre { margin: 12px 0 0; padding: 18px 0; border-radius: 14px; background: var(--ink); color: #e9e9ff; font: 14px/1.65 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  pre { margin: 12px 0 0; padding: 18px 0; border-radius: 14px; background: var(--night); color: #e9e9ff; font: 14px/1.65 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
   .output pre { max-height: 56vh; overflow-y: auto; }
   code { font: inherit; }
   #code :global(span) { display: block; padding: 0 22px; border-left: 4px solid transparent; min-height: 1.65em; }
@@ -499,14 +499,14 @@ const states = [['', 'Ikuti aturan umum'], ['open', 'Buka semua halaman'], ['blo
   #code :global(.changed) { animation: flash 1s ease-out; }
   @keyframes flash { from { background: #4a4af0; } }
   .under { display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: center; margin-top: 10px; }
-  .link, #tester :global(.link), .output :global(.link) { justify-self: start; padding: 6px 0; border: 0; background: none; color: var(--indigo); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; cursor: pointer; }
-  .status { min-height: 1.6em; margin-top: 6px; font-weight: 600; color: #1c6b45; }
-  .status.bad { color: #b01f42; }
+  .link, #tester :global(.link), .output :global(.link) { justify-self: start; padding: 6px 0; border: 0; background: none; color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; cursor: pointer; }
+  .status { min-height: 1.6em; margin-top: 6px; font-weight: 600; color: var(--good); }
+  .status.bad { color: var(--bad); }
   .issues { list-style: none; margin: 12px 0 0; padding: 0; }
   .issues :global(li) { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
-  .issues :global(.error b) { color: #b01f42; }
-  .issues :global(.warn b) { color: #80510a; }
-  .issues :global(.tip b) { color: var(--indigo-deep); }
+  .issues :global(.error b) { color: var(--bad); }
+  .issues :global(.warn b) { color: var(--warn); }
+  .issues :global(.tip b) { color: var(--link-deep); }
   .issues :global(p) { overflow-wrap: anywhere; }
 
   .live { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: end; margin-top: 32px; }
@@ -516,14 +516,14 @@ const states = [['', 'Ikuti aturan umum'], ['open', 'Buka semua halaman'], ['blo
   #server-title { outline: none; }
   #server table { max-width: 760px; }
   #server :global(th), #server :global(td) { padding-right: 20px; }
-  #tester :global(.yes), #tester :global(.yes > b) { color: #1c6b45; }
-  #tester :global(.no), #tester :global(.no > b) { color: #b01f42; }
+  #tester :global(.yes), #tester :global(.yes > b) { color: var(--good); }
+  #tester :global(.no), #tester :global(.no > b) { color: var(--bad); }
   #tester :global(.result .yes > div), #tester :global(.result .no > div) { color: var(--ink); }
   .test { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   #source { font: 14px/1.6 ui-monospace, Consolas, monospace; overflow: auto; }
   #verdict { margin-top: 24px; }
-  #verdict.good { color: #1c6b45; }
-  #verdict.bad { color: #b01f42; }
+  #verdict.good { color: var(--good); }
+  #verdict.bad { color: var(--bad); }
   .who { margin: 18px 0 26px; }
   #results :global(.result) { padding: 16px 0; border-top: 1px solid var(--line); }
   #results :global(h3) { font: 600 1rem/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; margin-bottom: 6px; }

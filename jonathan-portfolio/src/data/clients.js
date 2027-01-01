@@ -1,5 +1,7 @@
-// Daftar klien. Tiap klien punya halaman src/pages/clients/<slug>.astro, lalu muncul sendiri di /clients/ dan breadcrumb.
-export const clients = [
+import { cms } from './cms.js';
+
+// Klien bawaan. Halamannya dibuat otomatis oleh src/pages/clients/[slug].astro, lalu muncul di /clients/ dan breadcrumb.
+export const localClients = [
   {
     slug: 'sun-education', name: 'SUN Education Group', short: 'SUN Education', url: 'https://suneducationgroup.com/', logo: '/sun-education.webp',
     about: 'Konsultan pendidikan luar negeri terbesar di ASEAN.',
@@ -10,9 +12,25 @@ export const clients = [
       ['±85%', 'sesi datang dari pencarian organik'],
       ['1 juta+', 'klik dari Google dalam 13 bulan'],
     ],
-    work: 'Technical SEO, konten, link building, 20+ Google Business Profile',
+    work: 'Technical SEO (struktur situs, metadata, Core Web Vitals), riset keyword, strategi konten, link building, dan 20+ Google Business Profile',
+  },
+  {
+    slug: 'platinum-adi-sentosa', name: 'PT Platinum Adi Sentosa', short: 'Platinum Adi Sentosa', url: 'https://platinumadisentosa.com/', logo: '/platinum-adi-sentosa.webp', logoSize: [264, 90],
+    about: 'Importir dan distributor pakan, suplemen, obat, dan perlengkapan ikan hias.',
+    role: 'SEO Content Writer, freelance', period: 'Januari 2024 sampai sekarang',
+    teaser: 'Saya menulis artikel perawatan ikan hias, dari koi dan arwana sampai manfish, untuk orang yang mencari jawaban di Google.',
+    highlights: [
+      ['7 artikel', 'SEO ditulis setiap bulan'],
+      ['3 artikel', 'pernah jadi sumber di Ringkasan AI Google'],
+    ],
+    work: 'Riset keyword dan penulisan artikel SEO',
   },
 ];
+// Logo yang belum diunggah ke CMS memakai file bawaan.
+export const clients = cms.clients?.map((c) => {
+  const known = localClients.find((l) => l.slug === c.slug);
+  return c.logo || !known ? c : { ...c, logo: known.logo, logoSize: known.logoSize };
+}) ?? localClients;
 
 // Semua angka di bawah sengaja dibulatkan.
 // GA4 SUN Education, Januari 2023 sampai September 2026. share dalam persen.

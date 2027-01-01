@@ -1,0 +1,9 @@
+body.login { background: #3d3df5; }
+.login h1 a { width: auto; height: auto; margin: 0 auto 8px; background: none; text-indent: 0; font-size: 26px; font-weight: 700; line-height: 1.2; color: #fff; }
+.login h1 a:hover, .login h1 a:focus { color: #fff; text-decoration: underline; }
+.login form { border: 0; border-radius: 16px; box-shadow: none; }
+.login .button-primary { background: #3d3df5; border-color: #3d3df5; }
+.login .button-primary:hover, .login .button-primary:focus { background: #2a2ac7; border-color: #2a2ac7; }
+.login #nav a, .login #backtoblog a, .login .privacy-policy-page-link a { color: #fff; }
+.login #nav a:hover, .login #backtoblog a:hover { color: #fff; text-decoration: underline; }
+.login #login_error, .login .message, .login .notice { border-radius: 8px; }

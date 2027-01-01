@@ -1,0 +1,129 @@
+---
+import Icon from './Icon.astro';
+import { person } from '../data/site.js';
+import { services } from '../data/services.js';
+// needs: tampilkan pilihan layanan (halaman kontak).
+const { needs = false } = Astro.props;
+const options = [...services.map((s) => [s.slug, s.name]), ['belum-tahu', 'Belum tahu, minta saran']];
+---
+<form class="consult" id="consult" novalidate>
+  {needs && (
+    <fieldset>
+      <legend class="legend">Butuh bantuan apa?</legend>
+      <div class="options">
+        {options.map(([id, name]) => <label><input type="checkbox" value={name} data-need={id} /><span><Icon name={id === 'belum-tahu' ? 'question' : id} size={20} />{name}</span></label>)}
+      </div>
+    </fieldset>
+  )}
+  <div class="pair">
+    <div class="field"><label for="cf-name">Nama</label><input id="cf-name" autocomplete="name" placeholder="Nama Anda" required aria-describedby="cf-name-error" /><p class="error" id="cf-name-error" hidden></p></div>
+    <div class="field"><label for="cf-wa">Nomor WhatsApp</label><input id="cf-wa" type="tel" autocomplete="tel" placeholder="0812-3456-7890" required aria-describedby="cf-wa-error" /><p class="error" id="cf-wa-error" hidden></p></div>
+  </div>
+  <div class="field"><label for="cf-site">Website <span class="optional">(boleh kosong)</span></label><input id="cf-site" inputmode="url" autocomplete="url" autocapitalize="none" placeholder="situsanda.com" aria-describedby="cf-site-error" /><p class="error" id="cf-site-error" hidden></p></div>
+  <div class="field"><label for="cf-msg">Pertanyaan Anda</label><textarea id="cf-msg" name="text" rows="4" placeholder="Trafik website saya turun sejak bulan lalu. Apa yang perlu dicek dulu?" required aria-describedby="cf-msg-error"></textarea><p class="error" id="cf-msg-error" hidden></p></div>
+  <div class="trap" aria-hidden="true"><label for="cf-company">Jangan diisi</label><input id="cf-company" tabindex="-1" autocomplete="off" /></div>
+  <div class="send">
+    <button class="button go" type="submit"><Icon name="send" size={20} />Kirim pertanyaan</button>
+    <a class="button ghost go" id="cf-wa-link" href={`https://wa.me/${person.whatsapp}`} target="_blank" rel="noopener"><Icon name="whatsapp" size={20} />Kirim lewat WhatsApp</a>
+  </div>
+  <p class="note" id="cf-status" role="status">Pertanyaan Anda masuk langsung ke email saya. Balasannya lewat WhatsApp.</p>
+</form>
+<script>
+  import { check, message } from '../lib/consult.js';
+  const form = document.querySelector<HTMLFormElement>('#consult')!;
+  const keys = ['name', 'wa', 'site', 'msg'] as const;
+  const field = (k: string) => document.getElementById(`cf-${k}`) as HTMLInputElement;
+  const boxes = [...form.querySelectorAll<HTMLInputElement>('[data-need]')];
+  const wanted = new URLSearchParams(location.search).get('layanan');
+  boxes.forEach((b) => { if (b.dataset.need === wanted) b.checked = true; });
+
+  const read = () => ({
+    ...Object.fromEntries(keys.map((k) => [k, field(k).value])),
+    needs: boxes.filter((b) => b.checked && b.dataset.need !== 'belum-tahu').map((b) => b.value),
+    unsure: boxes.some((b) => b.checked && b.dataset.need === 'belum-tahu'),
+  });
+  const show = (k: string, text = '') => {
+    const error = document.getElementById(`cf-${k}-error`)!;
+    error.textContent = text;
+    error.hidden = !text;
+    if (text) field(k).setAttribute('aria-invalid', 'true'); else field(k).removeAttribute('aria-invalid');
+  };
+  const preview = document.getElementById('preview');
+  const wa = document.querySelector<HTMLAnchorElement>('#cf-wa-link')!;
+  const waBase = wa.href;
+  const draw = () => {
+    const text = message(read());
+    if (preview) preview.textContent = text;
+    wa.href = `${waBase}?text=${encodeURIComponent(text)}`;
+  };
+
+  form.addEventListener('input', (e) => {
+    const k = (e.target as HTMLElement).id.replace('cf-', '');
+    if (field(k)?.hasAttribute('aria-invalid')) show(k, (check(read()) as Record<string, string>)[k]);
+    draw();
+  });
+  // Mengembalikan true kalau semua isian benar; kalau tidak, menunjukkan kolom yang salah.
+  const valid = () => {
+    const errors = check(read()) as Record<string, string>;
+    keys.forEach((k) => show(k, errors[k]));
+    const first = keys.find((k) => errors[k]);
+    if (first) field(first).focus();
+    return !first;
+  };
+  const status = document.getElementById('cf-status')!;
+  const send = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+  const say = (text: string, state = '') => { status.textContent = text; status.dataset.state = state; };
+
+  // Tautan biasa, bukan window.open, supaya tidak diblokir browser.
+  wa.addEventListener('click', (e) => {
+    if (!valid()) { e.preventDefault(); return; }
+    say('WhatsApp dibuka di tab baru. Pesannya terkirim setelah Anda menekan kirim di sana.');
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (send.disabled || !valid()) return;
+    send.disabled = true;
+    say('Sedang mengirim...');
+    try {
+      const response = await fetch('/api/consult', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ...read(), company: field('company').value }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error);
+      form.reset();
+      draw();
+      say('Pertanyaan Anda sudah terkirim. Saya akan membalas lewat WhatsApp.', 'good');
+    } catch {
+      say('Pertanyaan Anda belum terkirim. Isiannya masih ada, silakan kirim lewat WhatsApp.', 'bad');
+    }
+    send.disabled = false;
+  });
+  draw();
+</script>
+<style>
+  .consult { display: grid; gap: 18px; color: var(--ink); }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  fieldset { border: 0; padding: 0; margin: 0; }
+  .legend { margin-bottom: 10px; padding: 0; }
+  .options { display: flex; flex-wrap: wrap; gap: 10px; }
+  .options label { position: relative; cursor: pointer; }
+  .options input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .options span { display: flex; align-items: center; gap: 8px; padding: 9px 18px 9px 14px; border: 1.5px solid var(--field); border-radius: 999px; }
+  .options input:checked + span { background: var(--indigo); border-color: var(--indigo); color: #fff; font-weight: 600; }
+  .options input:focus-visible + span { outline: 3px solid var(--cyan); outline-offset: 2px; }
+  .optional { font-weight: 400; color: var(--ink-soft); }
+  .error { color: var(--bad); font-size: 0.92rem; font-weight: 600; }
+  [aria-invalid] { border-color: var(--bad) !important; }
+  .send { display: flex; flex-wrap: wrap; gap: 10px; }
+  .go { display: inline-flex; align-items: center; justify-content: center; gap: 9px; margin: 0 !important; }
+  .go:disabled { opacity: 0.6; cursor: wait; }
+  .trap { position: absolute; left: -9999px; }
+  .note[data-state] { font-weight: 600; font-size: 1rem; }
+  .note[data-state=''] { font-weight: 400; font-size: 0.92rem; }
+  .note[data-state='good'] { color: var(--good); }
+  .note[data-state='bad'] { color: var(--bad); }
+  .note { font-size: 0.92rem; color: var(--ink-soft); }
+  @media (max-width: 480px) { .pair { grid-template-columns: minmax(0, 1fr); } .go { width: 100%; } }
+</style>

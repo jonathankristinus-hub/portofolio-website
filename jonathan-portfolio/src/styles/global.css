@@ -8,12 +8,59 @@
   --cyan: #1ccbe8;
   --line: #cfcff0;
   --wrap: 1180px;
+  --bg: #fff;
+  --card: #fff;
+  --brand: #3d3df5;
+  --link: #3d3df5;
+  --link-deep: #2a2ac7;
+  --night: #17163f;
+  --solid: #17163f;
+  --on-solid: #fff;
+  --field: #8281b5;
+  --ph: #67668f;
+  --bar-soft: #b4b4dd;
+  --good: #1c6b45;
+  --bad: #b01f42;
+  --warn: #80510a;
+  --note: #fff3d6;
+  --note-ink: #5d3a06;
+  --q0: #1c1ca8; --q1: #4646f6; --q2: #7a7af7; --q3: #a5a5ec;
+  --on-q0: #fff; --on-q1: #fff; --on-q2: #17163f; --on-q3: #17163f;
   color-scheme: light;
+}
+/* Mode gelap. Atribut data-theme dipasang skrip di Base.astro. */
+:root[data-theme='dark'] {
+  --indigo: #5f5ff5;
+  --indigo-deep: #4a4ae0;
+  --ink: #ededff;
+  --ink-soft: #b4b3da;
+  --lavender: #2f2e68;
+  --mist: #1a1938;
+  --line: #393870;
+  --bg: #111027;
+  --card: #1d1c40;
+  --brand: #2b2aae;
+  --link: #b1b1ff;
+  --link-deep: #c9c9ff;
+  --night: #201f4d;
+  --solid: #ededff;
+  --on-solid: #17163f;
+  --field: #7f7eb8;
+  --ph: #a5a4cc;
+  --bar-soft: #5b5a97;
+  --good: #74d8a7;
+  --bad: #ff94ab;
+  --warn: #f2c070;
+  --note: #3b2c0e;
+  --note-ink: #ffe3ab;
+  --q0: #d6d6ff; --q1: #a3a3fb; --q2: #7474f2; --q3: #4646a6;
+  --on-q0: #17163f; --on-q1: #17163f; --on-q2: #111027; --on-q3: #fff;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 24px; }
 body {
-  margin: 0; background: #fff; color: var(--ink); overflow-x: clip;
+  margin: 0; background: var(--bg); color: var(--ink); overflow-x: clip;
   font: 400 17px/1.6 'Bricolage Grotesque Variable', 'Trebuchet MS', sans-serif;
   font-optical-sizing: auto;
 }
@@ -22,7 +69,7 @@ h1 { font-size: clamp(2.3rem, 5.4vw, 4rem); }
 h2 { font-size: clamp(1.8rem, 3.6vw, 2.75rem); }
 h3 { font-size: 1.3rem; line-height: 1.2; letter-spacing: -0.01em; }
 p { margin: 0; text-wrap: pretty; }
-a { color: var(--indigo); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+a { color: var(--link); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
 img { max-width: 100%; height: auto; display: block; }
@@ -30,7 +77,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 .wrap { width: min(var(--wrap), 100% - 40px); margin-inline: auto; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.skip { position: absolute; left: 12px; top: -60px; background: #fff; padding: 10px 16px; z-index: 5; }
+.skip { position: absolute; left: 12px; top: -60px; background: var(--card); padding: 10px 16px; z-index: 5; }
 .skip:focus { top: 12px; }
 .muted { color: var(--ink-soft); }
 .small { font-size: 0.9rem; }
@@ -39,13 +86,13 @@ button, input, textarea, select { font: inherit; color: inherit; }
   background: var(--indigo); color: #fff; font-weight: 600; text-decoration: none; cursor: pointer; text-align: center;
 }
 .button:hover { background: var(--indigo-deep); border-color: var(--indigo-deep); }
-.button.light { background: #fff; border-color: #fff; color: var(--indigo-deep); }
-.button.light:hover { background: var(--lavender); border-color: var(--lavender); }
-.button.ghost { background: transparent; color: var(--indigo-deep); }
+.button.light { background: #fff; border-color: #fff; color: #2a2ac7; }
+.button.light:hover { background: #dcdcff; border-color: #dcdcff; }
+.button.ghost { background: transparent; color: var(--link-deep); }
 .button.ghost:hover { background: var(--mist); }
 
 /* Kepala situs */
-.site-header { background: var(--indigo); color: #fff; }
+.site-header { background: var(--brand); color: #fff; }
 .head-bar { display: flex; align-items: center; justify-content: space-between; min-height: 78px; gap: 20px; }
 .brand { display: flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; font-weight: 600; font-size: 1.1rem; }
 .site-header nav { display: flex; align-items: center; gap: 30px; }
@@ -68,17 +115,29 @@ button, input, textarea, select { font: inherit; color: inherit; }
   .sub-toggle { width: 48px; height: 48px; margin-right: -12px; }
   .sub-toggle svg { width: 16px; height: 10px; }
   .submenu { width: 100%; padding: 2px 0 10px 16px; border-left: 2px solid #8f8fff; }
-  .site-header nav .submenu a { display: block; font-size: 1.08rem; padding: 9px 0; }
+  .site-header nav .submenu a { display: flex; align-items: center; gap: 12px; font-size: 1.08rem; padding: 9px 0; }
 }
 @media (min-width: 901px) {
-  .submenu { position: absolute; top: 100%; left: -20px; z-index: 10; width: max-content; padding: 10px 0; border-radius: 4px 16px 16px 16px; background: #fff; box-shadow: 0 12px 32px #17163f33; }
-  .site-header nav .submenu a { display: block; padding: 10px 20px; color: var(--ink); }
-  .site-header nav .submenu a:hover, .site-header nav .submenu a[aria-current] { background: var(--mist); color: var(--indigo-deep); text-decoration-color: var(--indigo); }
+  .submenu { position: absolute; top: 100%; left: -20px; z-index: 10; width: max-content; padding: 10px 0; border-radius: 4px 16px 16px 16px; background: var(--card); box-shadow: 0 12px 32px #17163f33; }
+  .site-header nav .submenu a { display: flex; align-items: center; gap: 12px; padding: 10px 20px; color: var(--ink); }
+  .submenu .icon { color: var(--link); }
+  .site-header nav .submenu a:hover, .site-header nav .submenu a[aria-current] { background: var(--mist); color: var(--link-deep); text-decoration-color: var(--indigo); }
   .submenu a:focus-visible { outline-offset: -3px; }
 }
 
+/* Tombol mengambang di kiri bawah: mode gelap dan kembali ke atas */
+.corner { position: fixed; left: max(20px, env(safe-area-inset-left)); bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 4; display: flex; gap: 10px; }
+.corner button { display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 2px solid var(--bg); border-radius: 50%; background: var(--indigo); color: #fff; cursor: pointer; }
+.corner .theme { background: var(--solid); color: var(--on-solid); }
+.corner button:hover { background: var(--indigo-deep); color: #fff; }
+.corner svg { width: 26px; height: 26px; }
+@media print { .corner { display: none; } }
+
+/* Logo klien dibuat untuk latar putih, jadi di mode gelap diberi alas. */
+[data-theme='dark'] .client-logo img { background: #fff; padding: 10px 14px; border-radius: 8px; }
+
 /* Halaman dalam */
-.page-head { background: var(--indigo); color: #fff; padding: 40px 0 64px; }
+.page-head { background: var(--brand); color: #fff; padding: 40px 0 64px; }
 .page-head p { max-width: 62ch; margin-top: 18px; font-size: 1.15rem; }
 .crumbs { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.95rem; margin-bottom: 26px; }
 .crumbs li + li::before { content: '›'; margin-right: 8px; }
@@ -88,30 +147,38 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .section-head p { max-width: 64ch; color: var(--ink-soft); }
 
 /* Ajakan dan kaki situs */
-.contact-band { background: var(--ink); color: #fff; padding: clamp(56px, 7vw, 88px) 0; }
-.contact-band .wrap { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px 60px; align-items: start; }
-.contact-band h2 { grid-row: span 2; }
-.contact-band .button { justify-self: start; margin-top: 8px; }
-.site-footer { background: var(--ink); color: #fff; padding: 0 0 100px; font-size: 0.95rem; }
+.contact-band { background: var(--night); color: #fff; padding: clamp(56px, 7vw, 88px) 0; }
+.contact-band .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px 64px; align-items: start; }
+.invite { display: grid; gap: 20px; }
+.invite p { font-size: 1.15rem; max-width: 48ch; }
+.ask-card { padding: clamp(22px, 3vw, 34px); border-radius: 26px; background: var(--card); }
+.site-footer { background: var(--night); color: #fff; padding: 0 0 100px; font-size: 0.95rem; }
 .site-footer .wrap { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.4fr; gap: 28px; padding-top: 36px; }
 .contact-band + .site-footer .wrap { border-top: 1px solid #45447a; }
 .site-footer a { color: #fff; text-decoration: none; display: inline-block; padding: 4px 0; overflow-wrap: anywhere; }
 .site-footer a:hover { text-decoration: underline; }
+@media (max-width: 900px) { .contact-band .wrap { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {
-  .contact-band .wrap { grid-template-columns: minmax(0, 1fr); }
   .site-footer .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .site-footer .wrap > :first-child, .site-footer .wrap > :last-child { grid-column: 1 / -1; }
 }
 
+/* Ikon */
+.icon { flex: none; }
+.tile { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--lavender); color: var(--link-deep); }
+.with-icon { display: flex; align-items: center; gap: 16px; }
+.meta { display: flex; align-items: center; gap: 8px; }
+
 /* Isian */
 .field { display: grid; gap: 6px; }
 .field label, .legend { font-weight: 600; }
-.field input, .field textarea, .field select { width: 100%; padding: 11px 14px; border: 1.5px solid #8281b5; border-radius: 8px; background: #fff; }
+.field input, .field textarea, .field select { width: 100%; padding: 11px 14px; border: 1.5px solid var(--field); border-radius: 8px; background: var(--card); }
 .field textarea { resize: vertical; line-height: 1.5; display: block; }
 .field textarea.fit { --rows: var(--d); height: calc(var(--rows) * 1.5em + 25px); resize: none; }
+@media (max-width: 350px) { .head-bar { gap: 8px; } .brand { gap: 8px; font-size: 1rem; } .menu-button { padding-inline: 14px; } }
 @media (max-width: 560px) { .field textarea.fit { --rows: var(--m); } }
 @supports (field-sizing: content) { .field textarea.fit { field-sizing: content; height: auto; min-height: calc(var(--rows) * 1.5em + 25px); } }
-.field ::placeholder, .field select.unset { color: #67668f; opacity: 1; }
+.field ::placeholder, .field select.unset { color: var(--ph); opacity: 1; }
 .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--indigo); outline: 3px solid var(--lavender); outline-offset: 0; }
 .segmented { display: inline-flex; flex-wrap: wrap; padding: 4px; border-radius: 999px; background: var(--lavender); }
 .segmented button { min-height: 42px; padding: 6px 18px; border: 0; border-radius: 999px; background: none; font-weight: 600; cursor: pointer; }

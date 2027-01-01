@@ -219,23 +219,23 @@ const groups = [
   fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 20px; }
   legend { padding: 0; margin-bottom: 14px; font-size: 1.35rem; font-weight: 700; }
   .prop { margin-left: 4px; font: 400 0.84rem ui-monospace, Consolas, monospace; color: var(--ink-soft); }
-  .note { color: #1c6b45; }
-  .note.bad { color: #b01f42; }
+  .note { color: var(--good); }
+  .note.bad { color: var(--bad); }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .chips button { min-height: 42px; padding: 5px 15px; border: 1.5px solid #8281b5; border-radius: 999px; background: #fff; cursor: pointer; }
-  .chips button:hover { border-color: var(--indigo); color: var(--indigo-deep); }
+  .chips button { min-height: 42px; padding: 5px 15px; border: 1.5px solid var(--field); border-radius: 999px; background: var(--card); cursor: pointer; }
+  .chips button:hover { border-color: var(--indigo); color: var(--link-deep); }
 
   .output { position: sticky; top: 20px; }
   h2 { font-size: 1.7rem; }
-  .link-box { margin: 14px 0 12px; padding: 22px 24px; border-radius: 14px; background: var(--ink); color: #e9e9ff; font: 15px/1.75 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; min-height: 128px; }
+  .link-box { margin: 14px 0 12px; padding: 22px 24px; border-radius: 14px; background: var(--night); color: #e9e9ff; font: 15px/1.75 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; min-height: 128px; }
   .link-box :global(.blank) { color: #b9b8e6; }
   .link-box :global(.part) { color: #8fe6f5; }
-  .link-box :global(.active) { background: var(--cyan); color: var(--ink); }
-  .todo { color: #80510a; }
-  .done { color: #1c6b45; font-weight: 600; }
+  .link-box :global(.active) { background: var(--cyan); color: #17163f; }
+  .todo { color: var(--warn); }
+  .done { color: var(--good); font-weight: 600; }
   .actions { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 16px; }
-  .link, .saved :global(.link) { padding: 6px 0; border: 0; background: none; color: var(--indigo); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; cursor: pointer; }
-  .status { min-height: 1.6em; margin: 8px 0; font-weight: 600; color: #1c6b45; }
+  .link, .saved :global(.link) { padding: 6px 0; border: 0; background: none; color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; cursor: pointer; }
+  .status { min-height: 1.6em; margin: 8px 0; font-weight: 600; color: var(--good); }
   .channel { padding: 18px 0; border-top: 1px solid var(--line); }
   .channel h3 { font-size: 1.25rem; margin-bottom: 4px; }
   .options { display: grid; gap: 16px; padding-top: 20px; border-top: 1px solid var(--line); }

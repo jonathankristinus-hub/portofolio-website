@@ -190,14 +190,14 @@ const other = [
 <style>
   form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 20px; align-items: start; }
   form .button { margin-top: 31px; }
-  .error { color: #b01f42; }
+  .error { color: var(--bad); }
   input[aria-invalid='true'] { border-color: #c2264b; }
-  .disclaimer { margin: 24px 0 44px; padding: 14px 18px; border-radius: 8px; background: #fff3d6; color: #5d3a06; max-width: none; }
+  .disclaimer { margin: 24px 0 44px; padding: 14px 18px; border-radius: 8px; background: var(--note); color: var(--note-ink); max-width: none; }
 
-  [data-stage='a'] { --tone: #dcdcff; --on: var(--ink); }
-  [data-stage='c'] { --tone: #b6b6ff; --on: var(--ink); }
+  [data-stage='a'] { --tone: #dcdcff; --on: #17163f; }
+  [data-stage='c'] { --tone: #b6b6ff; --on: #17163f; }
   [data-stage='r'] { --tone: var(--indigo); --on: #fff; }
-  [data-stage='d'] { --tone: var(--ink); --on: #fff; }
+  [data-stage='d'] { --tone: var(--night); --on: #fff; }
   .stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; justify-items: center; }
   .stages li { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 6px 32px; align-items: center; padding: 20px 28px; border-radius: 8px; background: var(--tone); color: var(--on); }
   .stages li:nth-child(2) { width: 90%; }
@@ -209,16 +209,16 @@ const other = [
   .result-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px 32px; }
   #result-title { font-size: clamp(1.6rem, 3vw, 2.2rem); overflow-wrap: anywhere; outline: none; scroll-margin-top: 24px; }
   .downloads { display: flex; flex-wrap: wrap; gap: 10px; }
-  .status { min-height: 1.6em; margin: 10px 0; color: #1c6b45; font-weight: 600; }
+  .status { min-height: 1.6em; margin: 10px 0; color: var(--good); font-weight: 600; }
   .reading { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 20px 56px; align-items: start; margin-bottom: 32px; }
   .reading p { max-width: 68ch; overflow-wrap: anywhere; }
 
   thead th { text-align: left; padding: 0 16px 10px; color: var(--ink-soft); font-weight: 600; }
-  tbody :global(tr[data-stage='a']) { --tone: #dcdcff; --on: var(--ink); }
-  tbody :global(tr[data-stage='c']) { --tone: #b6b6ff; --on: var(--ink); }
+  tbody :global(tr[data-stage='a']) { --tone: #dcdcff; --on: #17163f; }
+  tbody :global(tr[data-stage='c']) { --tone: #b6b6ff; --on: #17163f; }
   tbody :global(tr[data-stage='r']) { --tone: var(--indigo); --on: #fff; }
-  tbody :global(tr[data-stage='d']) { --tone: var(--ink); --on: #fff; }
-  tbody :global(th) { width: 250px; padding: 18px 20px; vertical-align: top; text-align: left; font-weight: 400; background: var(--tone); color: var(--on); border-bottom: 4px solid #fff; }
+  tbody :global(tr[data-stage='d']) { --tone: var(--night); --on: #fff; }
+  tbody :global(th) { width: 250px; padding: 18px 20px; vertical-align: top; text-align: left; font-weight: 400; background: var(--tone); color: var(--on); border-bottom: 4px solid var(--bg); }
   tbody :global(th b) { display: block; font-size: 1.15rem; line-height: 1.3; margin-bottom: 6px; }
   tbody :global(td) { padding: 14px 16px; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
   tbody :global(td:nth-last-child(2)) { width: 150px; }
@@ -227,7 +227,7 @@ const other = [
   tbody :global(.cell-name) { display: none; }
   .after-table { margin: 20px 0 44px; max-width: 76ch; }
 
-  .cta { display: grid; grid-template-columns: minmax(0, 1.5fr) auto; gap: 24px 56px; align-items: center; padding: clamp(28px, 4vw, 44px); border-radius: 8px; background: var(--indigo); color: #fff; }
+  .cta { display: grid; grid-template-columns: minmax(0, 1.5fr) auto; gap: 24px 56px; align-items: center; padding: clamp(28px, 4vw, 44px); border-radius: 8px; background: var(--brand); color: #fff; }
   .cta h2 { font-size: clamp(1.5rem, 2.6vw, 2rem); margin-bottom: 8px; }
   .cta p { max-width: 58ch; }
   .cta-links { display: grid; gap: 14px; justify-items: start; }

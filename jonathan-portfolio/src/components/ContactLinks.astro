@@ -1,0 +1,30 @@
+---
+import Icon from './Icon.astro';
+import { person } from '../data/site.js';
+// layout: "tiles" untuk kartu sempit, "list" untuk daftar lengkap dengan nomor dan alamat.
+const { layout = 'list' } = Astro.props;
+const links = [
+  ['whatsapp', 'WhatsApp', person.whatsappLabel, `https://wa.me/${person.whatsapp}`],
+  ['linkedin', 'LinkedIn', person.name, person.linkedin],
+  ['mail', 'Email', person.email, `mailto:${person.email}`],
+];
+---
+<ul class:list={['contacts', layout]}>
+  {links.map(([icon, name, detail, href]) => (
+    <li><a href={href} {...(icon !== 'mail' && { target: '_blank', rel: 'noopener' })}><span class:list={['mark', icon]}><Icon name={icon} size={20} /></span><span class="text"><b>{name}</b>{layout === 'list' && <span>{detail}</span>}</span></a></li>
+  ))}
+</ul>
+<style>
+  a { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+  a:hover b { text-decoration: underline; }
+  .mark { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: #fff; background: #4646f6; }
+  .mark.whatsapp { background: #0b7d4f; }
+  .mark.linkedin { background: #0a66c2; }
+  .text { display: grid; line-height: 1.35; min-width: 0; }
+  .text span { overflow-wrap: anywhere; font-size: 0.95rem; }
+  b { font-weight: 600; }
+  .list { display: grid; gap: 12px; }
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 18px -8px 0; max-width: 340px; }
+  .tiles a { flex-direction: column; gap: 6px; padding: 8px 2px; border-radius: 12px; font-size: 0.9rem; }
+  .tiles a:hover { background: var(--mist); }
+</style>

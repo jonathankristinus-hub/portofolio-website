@@ -5,8 +5,8 @@ description: Satu situs, dua alat, trafik 125 ribu lawan 215 ribu. Lihat angka m
 published: 2026-12-31
 order: 3
 related:
-  href: /#hasil
-  label: data lengkapnya di beranda
+  href: /clients/sun-education/#hasil
+  label: data lengkapnya di halaman SUN Education
   text: Angka di artikel ini berasal dari portofolio saya. Lihat
 ---
 

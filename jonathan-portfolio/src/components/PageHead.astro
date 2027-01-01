@@ -1,6 +1,11 @@
 ---
+import Icon from './Icon.astro';
+import { tools } from '../data/tools.js';
+import { services } from '../data/services.js';
 import { crumbsFor } from '../lib/site-crumbs.js';
 const { title, lead } = Astro.props;
+// Halaman alat dan layanan memakai ikonnya sendiri.
+const icon = [...tools, ...services].find((x) => Astro.url.pathname.endsWith(`/${x.slug}/`))?.slug;
 const crumbs = await crumbsFor(Astro.url.pathname);
 ---
 <div class="page-head">
@@ -10,8 +15,12 @@ const crumbs = await crumbsFor(Astro.url.pathname);
         {crumbs.map(([name, path]) => <li>{path ? <a href={path}>{name}</a> : <span aria-current="page">{name}</span>}</li>)}
       </ol>
     </nav>
+    {icon && <span class="badge"><Icon name={icon} size={34} /></span>}
     <h1>{title}</h1>
     {lead && <p>{lead}</p>}
     <slot />
   </div>
 </div>
+<style>
+  .badge { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 18px; border-radius: 18px; background: var(--cyan); color: #17163f; }
+</style>

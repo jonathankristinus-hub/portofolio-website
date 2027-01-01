@@ -1,76 +1,33 @@
 ---
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
-import { services } from '../data/services.js';
-import { person } from '../data/site.js';
-const options = [...services.map((s) => [s.slug, s.name]), ['belum-tahu', 'Belum tahu, minta saran']];
+import ConsultForm from '../components/ConsultForm.astro';
+import ContactLinks from '../components/ContactLinks.astro';
 ---
-<Base title="Hubungi Jonathan Kristinus, SEO Specialist" description="Susun pesan WhatsApp atau email untuk Jonathan Kristinus: pilih layanan SEO, isi alamat situs, lalu kirim. Tidak ada data yang disimpan di situs ini." contactBand={false}>
-  <PageHead title="Hubungi saya" lead="Isi yang perlu saja. Pesannya tersusun otomatis, lalu Anda kirim sendiri dari WhatsApp atau email." />
+<Base title="Hubungi Jonathan Kristinus, SEO Specialist" description="Konsultasi SEO gratis 1 jam dengan Jonathan Kristinus. Isi nama, nomor WhatsApp, website, dan pertanyaan Anda. Balasannya lewat WhatsApp." contactBand={false}>
+  <PageHead title="Hubungi saya" lead="Konsultasi GRATIS selama 1 jam. Tulis pertanyaan Anda, balasannya saya kirim lewat WhatsApp." />
   <section class="section">
-    <div class="wrap tool">
-      <form class="tool-form" id="form">
-        <fieldset>
-          <legend class="legend">Butuh bantuan apa?</legend>
-          <div class="options">
-            {options.map(([id, name]) => <label><input type="checkbox" name="need" value={name} data-id={id} /><span>{name}</span></label>)}
-          </div>
-        </fieldset>
-        <div class="field"><label for="name">Nama</label><input id="name" autocomplete="name" /></div>
-        <div class="field"><label for="site">Alamat situs</label><input id="site" inputmode="url" placeholder="situsanda.com" /></div>
-        <div class="field"><label for="msg">Masalah atau target Anda</label><textarea id="msg" rows="4" placeholder="Trafik turun sejak bulan lalu"></textarea></div>
-      </form>
-      <div class="tool-output">
-        <div class="chat"><p class="bubble" id="preview" aria-live="polite"></p></div>
-        <div class="actions">
-          <a class="button" id="wa" href={`https://wa.me/${person.whatsapp}`} target="_blank" rel="noopener">Kirim lewat WhatsApp</a>
-          <a class="button ghost" id="mail" href={`mailto:${person.email}`}>Kirim lewat email</a>
+    <div class="wrap columns">
+      <ConsultForm needs />
+      <div class="side">
+        <div>
+          <h2>Pesan Anda</h2>
+          <div class="chat"><p class="bubble" id="preview"></p></div>
+          <p class="muted small">Isian Anda hanya dipakai untuk menjawab pertanyaan ini.</p>
         </div>
-        <p>WhatsApp <strong>{person.whatsappLabel}</strong><br />Email <strong>{person.email}</strong><br /><a href={person.linkedin}>LinkedIn Jonathan Kristinus</a></p>
-        <p class="muted small">Situs ini tidak menyimpan isian Anda. Pesan baru terkirim setelah Anda menekan kirim di WhatsApp atau email.</p>
+        <div>
+          <h2>Atau hubungi langsung</h2>
+          <ContactLinks />
+        </div>
       </div>
     </div>
   </section>
 </Base>
-<script>
-  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-  const wa = $<HTMLAnchorElement>('wa'), mail = $<HTMLAnchorElement>('mail');
-  const waBase = wa.href, mailBase = mail.getAttribute('href')!;
-  const boxes = [...document.querySelectorAll<HTMLInputElement>('[name=need]')];
-  const wanted = new URLSearchParams(location.search).get('layanan');
-  boxes.forEach((b) => { if (b.dataset.id === wanted) b.checked = true; });
-  function draw() {
-    const name = $<HTMLInputElement>('name').value.trim();
-    const site = $<HTMLInputElement>('site').value.trim();
-    const msg = $<HTMLTextAreaElement>('msg').value.trim();
-    const picked = boxes.filter((b) => b.checked);
-    const known = picked.filter((b) => b.dataset.id !== 'belum-tahu').map((b) => b.value);
-    const unsure = picked.some((b) => b.dataset.id === 'belum-tahu');
-    const lines = [`Halo Jonathan${name ? `, saya ${name}` : ''}.`];
-    if (known.length) lines.push(`Saya butuh bantuan untuk ${known.join(' dan ')}.`);
-    if (unsure) lines.push('Saya belum tahu harus mulai dari mana dan ingin minta saran.');
-    if (!known.length && !unsure) lines.push('Saya ingin bertanya soal SEO.');
-    if (site) lines.push(`Situs: ${site}`);
-    if (msg) lines.push(msg);
-    const text = lines.join('\n');
-    $('preview').textContent = text;
-    wa.href = `${waBase}?text=${encodeURIComponent(text)}`;
-    mail.href = `${mailBase}?subject=${encodeURIComponent('Pertanyaan soal SEO' + (site ? ` untuk ${site}` : ''))}&body=${encodeURIComponent(text)}`;
-  }
-  $('form').addEventListener('input', draw);
-  $('form').addEventListener('submit', (e) => e.preventDefault());
-  draw();
-</script>
 <style>
-  fieldset { border: 0; padding: 0; margin: 0; }
-  .legend { margin-bottom: 10px; padding: 0; }
-  .options { display: flex; flex-wrap: wrap; gap: 10px; }
-  .options label { position: relative; cursor: pointer; }
-  .options input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
-  .options span { display: block; padding: 9px 18px; border: 1.5px solid #8281b5; border-radius: 999px; }
-  .options input:checked + span { background: var(--indigo); border-color: var(--indigo); color: #fff; font-weight: 600; }
-  .options input:focus-visible + span { outline: 3px solid var(--cyan); outline-offset: 2px; }
-  .chat { background: var(--lavender); border-radius: 26px; padding: 36px 28px 36px 64px; }
-  .bubble { background: #fff; padding: 16px 20px; border-radius: 18px 18px 4px 18px; white-space: pre-line; overflow-wrap: anywhere; margin-left: auto; width: fit-content; }
-  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .columns { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 48px 72px; align-items: start; }
+  .side { display: grid; gap: 40px; }
+  h2 { font-size: 1.4rem; margin-bottom: 16px; }
+  .chat { background: var(--lavender); border-radius: 26px; padding: 28px 24px 28px 48px; margin-bottom: 12px; }
+  .bubble { background: var(--card); padding: 16px 20px; border-radius: 18px 18px 4px 18px; white-space: pre-line; overflow-wrap: anywhere; margin-left: auto; width: fit-content; }
+  @media (max-width: 900px) { .columns { grid-template-columns: minmax(0, 1fr); } }
 </style>

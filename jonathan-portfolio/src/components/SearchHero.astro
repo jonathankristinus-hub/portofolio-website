@@ -1,8 +1,18 @@
 ---
+import Icon from './Icon.astro';
+import ContactLinks from './ContactLinks.astro';
 import Star from './Star.astro';
-import { answers, starters } from '../data/answers.js';
+import { answers as all, starters } from '../data/answers.js';
+import { clients } from '../data/clients.js';
 import { search } from '../lib/search.js';
 import { person } from '../data/site.js';
+// Nomor dan email mengikuti profil. Jawaban tentang klien yang sudah dihapus diarahkan ke /clients/.
+const answers = all.map((a) => ({
+  ...a,
+  a: a.a.replace('{whatsapp}', person.whatsappLabel).replace('{email}', person.email),
+  ...(/^\/clients\/./.test(a.u) && !clients.some((c) => a.u.startsWith(`/clients/${c.slug}/`)) ? { u: '/clients/', l: 'Clients' } : {}),
+}));
+const json = JSON.stringify(answers).replace(/</g, '\\u003c');
 const first = answers[starters[0]];
 const results = search(first.q, answers, 4);
 const display = (u) => 'jonathan' + (u === '/' ? '' : ' › ' + u.replace(/^\/#?/, '').replace(/\/$/, '').replaceAll('/', ' › '));
@@ -13,15 +23,19 @@ const display = (u) => 'jonathan' + (u === '/' ? '' : ' › ' + u.replace(/^\/#?
       <div class="engine">
         <h1>Jonathan Kristinus, SEO&nbsp;Specialist di Tangerang</h1>
         <p class="intro">Halaman ini bekerja seperti mesin pencari. Ketik pertanyaan tentang pengalaman, hasil kerja, atau layanan saya.</p>
-        <p class="tools-link"><a class="button light" href="/tools/">Free SEO tools</a></p>
+        <div class="ask">
         <form class="box" role="search" action="/" method="get">
           <label class="visually-hidden" for="q">Cari tentang Jonathan Kristinus</label>
           <input id="q" name="q" type="search" autocomplete="off" enterkeyhint="search" value={first.q} />
-          <button type="submit">Cari</button>
+          <button type="submit"><Icon name="search" size={20} /><span>Cari</span></button>
         </form>
-        <ul class="chips" aria-label="Contoh pertanyaan">
-          {starters.map((i) => <li><button type="button" data-q={answers[i].q}>{answers[i].q}</button></li>)}
-        </ul>
+        <div class="suggest" id="suggest" hidden>
+          <p id="suggest-title">Contoh pertanyaan</p>
+          <ul aria-labelledby="suggest-title">
+            {starters.map((i) => <li><button type="button" data-q={answers[i].q}><Icon name="search" size={18} />{answers[i].q}</button></li>)}
+          </ul>
+        </div>
+        </div>
         <div class="sheet" id="sheet">
           <div class="answer">
             <h2><Star /> <span>Jawaban singkat</span></h2>
@@ -39,26 +53,28 @@ const display = (u) => 'jonathan' + (u === '/' ? '' : ' › ' + u.replace(/^\/#?
         </div>
       </div>
       <aside class="panel" aria-label="Profil singkat">
-        <div class="photo"><img src="/jonathan-kristinus.webp" width="549" height="563" alt="Jonathan Kristinus mengenakan jas hitam dan dasi bergaris" fetchpriority="high" /></div>
+        <div class="photo"><img src="/jonathan-kristinus.webp" width="394" height="394" alt="Jonathan Kristinus tersenyum, mengenakan jas dan kemeja hitam" fetchpriority="high" /></div>
         <div class="facts">
           <p class="name">{person.name}</p>
           <p>{person.role}</p>
           <dl>
-            <div><dt>Sejak</dt><dd>{person.since}</dd></div>
-            <div><dt>Terakhir di</dt><dd>SUN Education Group</dd></div>
-            <div><dt>Pendidikan</dt><dd>{person.education}</dd></div>
-            <div><dt>Bahasa</dt><dd>{person.languages}</dd></div>
+            <div><dt><Icon name="calendar" size={18} />Sejak</dt><dd>{person.since}</dd></div>
+            <div><dt><Icon name="school" size={18} />Pendidikan</dt><dd>{person.education}</dd></div>
+            <div><dt><Icon name="language" size={18} />Bahasa</dt><dd>{person.languages}</dd></div>
           </dl>
-          <p class="links"><a href={person.linkedin}>LinkedIn</a><a href={`https://wa.me/${person.whatsapp}`}>WhatsApp</a><a href={`mailto:${person.email}`}>Email</a></p>
+          <ContactLinks layout="tiles" />
         </div>
       </aside>
     </div>
   </div>
 </section>
 
+<script type="application/json" id="answers" is:inline set:html={json} />
 <script>
-  import { answers } from '../data/answers.js';
   import { search } from '../lib/search.js';
+
+  type Answer = { q: string; k: string; a: string; u: string; l: string };
+  const answers: Answer[] = JSON.parse(document.querySelector('#answers')!.textContent!);
 
   const input = document.querySelector<HTMLInputElement>('#q')!;
   const sheet = document.querySelector('#sheet')!;
@@ -102,15 +118,27 @@ const display = (u) => 'jonathan' + (u === '/' ? '' : ' › ' + u.replace(/^\/#?
     }));
   }
 
+  // Contoh pertanyaan disembunyikan, baru muncul saat kolom pencarian dipakai.
+  const ask = document.querySelector<HTMLElement>('.ask')!;
+  const suggest = document.querySelector<HTMLElement>('#suggest')!;
+  const open = (on: boolean) => { suggest.hidden = !on; };
+  input.addEventListener('focus', () => open(true));
+  input.addEventListener('click', () => open(true));
+  suggest.addEventListener('pointerdown', (e) => e.preventDefault()); // Kolomnya tetap aktif, jadi daftar tidak keburu tertutup.
+  ask.addEventListener('focusout', (e) => { if (!ask.contains(e.relatedTarget as Node)) open(false); });
+  ask.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !suggest.hidden) { e.preventDefault(); input.focus(); open(false); } });
+
   let timer = 0;
   input.addEventListener('focus', () => input.select(), { once: true });
   input.addEventListener('input', () => {
     clearTimeout(timer);
+    open(!input.value.trim());
     timer = window.setTimeout(() => { if (input.value.trim()) render(input.value); }, 180);
   });
   input.form!.addEventListener('submit', (e) => {
     e.preventDefault();
     clearTimeout(timer);
+    open(false);
     if (input.value.trim()) render(input.value); else input.focus();
   });
   document.querySelector('.engine')!.addEventListener('click', (e) => {
@@ -119,34 +147,40 @@ const display = (u) => 'jonathan' + (u === '/' ? '' : ' › ' + u.replace(/^\/#?
     clearTimeout(timer);
     input.value = b.dataset.q!;
     render(input.value);
+    if (!suggest.contains(b)) return;
+    if (e.detail === 0) input.focus(); else input.blur();
+    open(false);
   });
   const fromUrl = new URLSearchParams(location.search).get('q');
   if (fromUrl) { input.value = fromUrl; render(fromUrl); }
 </script>
 
 <style>
-  .hero { background: linear-gradient(var(--indigo) calc(100% - 110px), #fff 0); color: #fff; padding: 34px 0 0; }
+  .hero { background: linear-gradient(var(--brand) calc(100% - 110px), var(--bg) 0); color: #fff; padding: 34px 0 0; }
   h1 { font-weight: 800; font-size: clamp(2.4rem, 5vw, 3.9rem); line-height: 1.02; letter-spacing: -0.035em; }
-  .intro { max-width: 56ch; margin: 18px 0 20px; font-size: 1.15rem; }
-  .tools-link { margin-bottom: 26px; }
+  .intro { max-width: 56ch; margin: 18px 0 28px; font-size: 1.15rem; }
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; align-items: start; }
-  .box { display: flex; background: #fff; border-radius: 999px; padding: 7px; }
+  .ask { position: relative; margin-bottom: 24px; }
+  .box { display: flex; background: var(--card); border-radius: 999px; padding: 7px; }
   .box:focus-within { outline: 4px solid var(--cyan); }
   .box input { flex: 1; min-width: 0; border: 0; background: none; padding: 12px 8px 12px 24px; font-size: 1.2rem; color: var(--ink); outline: none; }
-  .box button { border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; padding: 0 28px; min-height: 50px; cursor: pointer; }
-  .box button:hover { background: var(--indigo-deep); }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 22px; }
-  .chips button { background: none; border: 1.5px solid #a9a9ff; color: #fff; border-radius: 999px; padding: 6px 15px; min-height: 40px; font-size: 0.95rem; cursor: pointer; }
-  .chips button:hover { background: #fff; color: var(--indigo-deep); }
+  .box button { border: 0; border-radius: 999px; background: var(--solid); color: var(--on-solid); font-weight: 600; display: flex; align-items: center; gap: 8px; padding: 0 26px 0 22px; min-height: 50px; cursor: pointer; }
+  .box button:hover { background: var(--indigo-deep); color: #fff; }
+  .suggest { position: absolute; z-index: 3; top: calc(100% + 10px); left: 0; right: 0; padding: 16px 0 10px; border-radius: 26px; background: var(--card); color: var(--ink); box-shadow: 0 0 0 1.5px var(--line), 0 16px 40px #17163f40; }
+  .suggest p { padding: 0 26px 6px; font-size: 0.92rem; color: var(--ink-soft); }
+  .suggest button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 26px; border: 0; background: none; text-align: left; cursor: pointer; }
+  .suggest button :global(.icon) { color: var(--link); }
+  .suggest button:hover { background: var(--mist); }
+  .suggest button:focus-visible { outline-offset: -3px; }
   .sheet { background: var(--lavender); color: var(--ink); border-radius: 26px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); min-height: 268px; }
   .sheet h2 { font-size: 1rem; letter-spacing: 0; line-height: 1.4; display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-  .sheet h2 :global(.star) { color: var(--indigo); }
-  .answer { background: #fff; border-radius: 26px; padding: 26px 28px; box-shadow: 0 0 0 1.5px var(--line); display: flex; flex-direction: column; align-items: flex-start; }
+  .sheet h2 :global(.star) { color: var(--link); }
+  .answer { background: var(--card); border-radius: 26px; padding: 26px 28px; box-shadow: 0 0 0 1.5px var(--line); display: flex; flex-direction: column; align-items: flex-start; }
   .answer p { font-size: 1.22rem; line-height: 1.45; margin-bottom: 18px; }
   .answer a { font-weight: 600; margin-top: auto; padding: 6px 0; }
   .results { padding: 26px 26px 18px; }
   .results :global(li) { padding: 7px 0; }
-  .results :global(button) { display: block; background: none; border: 0; padding: 4px 0; text-align: left; font-weight: 600; line-height: 1.3; color: var(--indigo-deep); cursor: pointer; }
+  .results :global(button) { display: block; background: none; border: 0; padding: 4px 0; text-align: left; font-weight: 600; line-height: 1.3; color: var(--link-deep); cursor: pointer; }
   .results :global(button:hover) { text-decoration: underline; }
   .results :global(span) { font-size: 0.88rem; color: var(--ink-soft); }
   .fresh .answer p { animation: wipe 0.55s ease-out; }
@@ -155,28 +189,24 @@ const display = (u) => 'jonathan' + (u === '/' ? '' : ' › ' + u.replace(/^\/#?
   .fresh .answer :global(.star) { animation: spin 0.55s ease-out; }
   @keyframes wipe { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
   @keyframes spin { from { transform: rotate(-90deg) scale(0.4); } }
-  .panel { color: var(--ink); background: #fff; border-radius: 26px; box-shadow: 0 0 0 1.5px var(--line); overflow: hidden; }
-  .photo { background: var(--cyan); padding-top: 22px; }
+  .panel { color: var(--ink); background: var(--card); border-radius: 26px; box-shadow: 0 0 0 1.5px var(--line); overflow: hidden; }
+  .photo { background: #77767b; }
   .photo img { width: 100%; }
   .facts { padding: 18px 24px 20px; font-size: 0.95rem; line-height: 1.4; }
   .name { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.01em; }
   dl { margin: 14px 0; display: grid; gap: 7px; }
-  dl div { display: grid; grid-template-columns: 88px minmax(0, 1fr); }
-  dt { color: var(--ink-soft); }
+  dl div { display: grid; grid-template-columns: 116px minmax(0, 1fr); }
+  dt { display: flex; gap: 8px; align-items: center; align-self: start; color: var(--ink-soft); }
   dd { margin: 0; }
-  .links { display: flex; gap: 16px; }
-  .links a { padding: 6px 0; font-weight: 600; }
   @media (max-width: 1020px) {
     .layout { grid-template-columns: minmax(0, 1fr); }
     .panel { display: grid; grid-template-columns: 220px minmax(0, 1fr); }
-    .photo { display: flex; align-items: flex-end; }
+    .photo img { height: 100%; object-fit: cover; }
   }
   @media (max-width: 680px) {
     .sheet { grid-template-columns: minmax(0, 1fr); }
-    .box button { padding: 0 20px; }
+    .box button { padding: 0 18px; }
     .box input { font-size: 1.05rem; padding-left: 18px; }
-    .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -20px; padding: 3px 20px; scrollbar-width: none; }
-    .chips li { flex: none; }
     .panel { grid-template-columns: minmax(0, 1fr); }
   }
 </style>

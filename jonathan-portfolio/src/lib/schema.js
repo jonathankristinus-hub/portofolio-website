@@ -19,7 +19,7 @@ export function personNode(site) {
     description: `${person.role} di ${person.city}, ${person.country}, bekerja di bidang SEO sejak ${person.since}.`,
     jobTitle: person.role,
     url: new URL('/', site).href,
-    image: { '@type': 'ImageObject', url: new URL('/jonathan-kristinus.webp', site).href, width: 549, height: 563 },
+    image: { '@type': 'ImageObject', url: new URL('/jonathan-kristinus.webp', site).href, width: 394, height: 394 },
     mainEntityOfPage: new URL('/', site).href,
     email: `mailto:${person.email}`,
     contactPoint: {
@@ -60,7 +60,7 @@ export function clientNodes(site, client, meta) {
   const url = clientUrl(site, client);
   return [{ ...page(site, 'WebPage', url, meta), about: { '@id': `${url}#organization` }, mentions: { '@id': ids(site).person } }, {
     '@type': 'Organization', '@id': `${url}#organization`, name: client.name, alternateName: client.short, url: client.url,
-    logo: new URL(client.logo, site).href, description: client.about,
+    ...(client.logo ? { logo: new URL(client.logo, site).href } : {}), description: client.about,
   }];
 }
 

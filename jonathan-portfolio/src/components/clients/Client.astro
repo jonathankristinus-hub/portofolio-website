@@ -1,0 +1,42 @@
+---
+// Halaman untuk klien yang ditambah lewat CMS. Semua isinya datang dari isian klien.
+import Base from '../../layouts/Base.astro';
+import PageHead from '../PageHead.astro';
+import ClientLogo from '../ClientLogo.astro';
+import ClientBody from './ClientBody.astro';
+import { clientNodes } from '../../lib/schema.js';
+const { client } = Astro.props;
+const title = client.seoTitle || `Hasil SEO ${client.short} oleh Jonathan Kristinus`;
+const description = client.description || `${client.about} ${client.teaser}`.trim();
+const facts = [['Peran', client.role], ['Periode', client.period], ['Pekerjaan', client.work]].filter(([, v]) => v);
+---
+<Base title={title} description={description} schema={clientNodes(Astro.site, client, { name: title, description })}>
+  <PageHead title={client.name} lead={client.teaser} />
+  <section class="section">
+    <div class="wrap client">
+      <div>
+        <ClientLogo client={client} alt={`Logo ${client.short}`} />
+        <p class="about">{client.about}</p>
+        {client.url && <p><a href={client.url}>Kunjungi website {client.short}</a></p>}
+      </div>
+      <dl>{facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+    </div>
+  </section>
+  {client.highlights.length > 0 && (
+    <section class="band"><ul class="wrap">{client.highlights.map(([n, t]) => <li><strong>{n}</strong> {t}</li>)}</ul></section>
+  )}
+  <ClientBody client={client} />
+</Base>
+<style>
+  .client { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px 64px; }
+  .about { margin: 20px 0 10px; }
+  dl { margin: 0; }
+  dl div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 4px 20px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+  dt { color: var(--ink-soft); }
+  dd { margin: 0; }
+  .band { background: var(--mist); padding: clamp(40px, 5vw, 64px) 0; }
+  .band ul { display: flex; flex-wrap: wrap; gap: 24px 64px; }
+  .band strong { display: block; font-size: 1.9rem; line-height: 1.2; letter-spacing: -0.02em; }
+  @media (max-width: 860px) { .client { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 480px) { dl div { grid-template-columns: minmax(0, 1fr); } }
+</style>

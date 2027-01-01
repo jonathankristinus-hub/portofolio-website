@@ -1,0 +1,13 @@
+---
+// Halaman yang dibuat di WordPress lewat menu Halaman (Pages). HTML-nya sudah disaring src/lib/cms-clean.js.
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Prose from '../components/Prose.astro';
+import { cms } from '../data/cms.js';
+export const getStaticPaths = () => (cms.pages ?? []).map((page) => ({ params: { page: page.slug }, props: { page } }));
+const { page } = Astro.props;
+---
+<Base title={page.seoTitle ?? page.title} description={page.description}>
+  <PageHead title={page.title} />
+  <section class="section"><div class="wrap"><Prose><Fragment set:html={page.html} /></Prose></div></section>
+</Base>

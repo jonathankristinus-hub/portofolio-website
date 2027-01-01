@@ -1,0 +1,26 @@
+<button class="theme" type="button" aria-label="Ganti mode gelap atau terang">
+  <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.5 8.5 0 0 1 9.8 4a8.5 8.5 0 1 0 10.2 10.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>
+  <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+</button>
+<script>
+  const root = document.documentElement;
+  const theme = document.querySelector<HTMLButtonElement>('.theme')!;
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  const paint = (mode: string) => {
+    root.dataset.theme = mode;
+    theme.setAttribute('aria-label', mode === 'dark' ? 'Ganti ke mode terang' : 'Ganti ke mode gelap');
+  };
+  const stored = () => { try { return localStorage.getItem('theme'); } catch { return null; } };
+  paint(root.dataset.theme!);
+  theme.addEventListener('click', () => {
+    const mode = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    paint(mode);
+    try { localStorage.setItem('theme', mode); } catch { /* pilihan hanya berlaku di halaman ini */ }
+  });
+  system.addEventListener('change', (e) => { if (!stored()) paint(e.matches ? 'dark' : 'light'); });
+</script>
+<style>
+  .theme .sun { display: none; }
+  :global([data-theme='dark']) .theme .moon { display: none; }
+  :global([data-theme='dark']) .theme .sun { display: block; }
+</style>

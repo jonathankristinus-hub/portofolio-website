@@ -25,18 +25,18 @@ import { buildUtm, readUtm, guessChannel, starters as utmStarters } from '../src
 const top = (q) => search(q, answers)[0]?.u;
 
 test('pencarian menemukan halaman yang tepat', () => {
-  assert.equal(top('berapa traffic organiknya'), '/#hasil');
+  assert.equal(top('berapa traffic organiknya'), '/clients/sun-education/');
   assert.equal(top('nomor wa'), '/contact/');
   assert.equal(top('harga'), '/contact/');
   assert.equal(top('jasa backlink'), '/services/off-page/');
   assert.equal(top('core web vitals'), '/services/technical-on-page/');
   assert.equal(top('bisa nulis artikel?'), '/services/content-writing/');
   assert.equal(top('google maps'), '/services/off-page/');
-  assert.equal(top('AI Overview'), '/#ai');
+  assert.equal(top('AI Overview'), '/clients/');
   assert.equal(top('klien'), '/clients/');
   assert.equal(top('schema generator'), '/tools/');
   assert.equal(top('ide topik konten'), '/tools/');
-  assert.equal(top('leads'), '/#konversi');
+  assert.equal(top('leads'), '/clients/sun-education/#konversi');
   assert.equal(top('apa itu seo specialist'), '/articles/apa-itu-seo-specialist/');
 });
 test('setiap pertanyaan menemukan dirinya sendiri', () => {

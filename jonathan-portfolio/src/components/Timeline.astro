@@ -1,12 +1,16 @@
 ---
+import Icon from './Icon.astro';
 import { jobs } from '../data/site.js';
+import { clients } from '../data/clients.js';
+// Tautan ke klien yang sudah dihapus dari CMS tidak ditampilkan.
+const alive = (href) => href && (!href.startsWith('/clients/') || clients.some((c) => href.startsWith(`/clients/${c.slug}/`)));
 const month = (s) => { const [y, m] = s.split('-').map(Number); return y * 12 + m - 1; };
 const now = new Date();
-const start = 2021 * 12 + 6;
+const start = Math.min(...jobs.map((j) => month(j.start))) - 4;
 const end = now.getFullYear() * 12 + now.getMonth() + 1;
 const span = end - start;
 const years = [];
-for (let y = 2022; y * 12 < end - 3; y++) years.push(y);
+for (let y = Math.floor(start / 12) + 1; y * 12 < end - 3; y++) years.push(y);
 const pos = (m) => ((m - start) / span) * 100;
 ---
 <ol class="timeline">
@@ -20,8 +24,8 @@ const pos = (m) => ((m - start) / span) * 100;
           <span class:list={['span', { now: !j.end }]} style={`left:${pos(a)}%;width:${pos(b) - pos(a)}%`}></span>
         </div>
         <div class="job">
-          <div><h3>{j.company}</h3><p class="muted">{j.role}<br />{j.period}</p></div>
-          <ul>{j.points.map((p) => <li>{p}</li>)}</ul>
+          <div><h3>{j.company}</h3><p class="meta muted"><Icon name="work" size={18} />{j.role}</p><p class="meta muted"><Icon name="calendar" size={18} />{j.period}</p></div>
+          {alive(j.more) ? <p><a href={j.more}>Lihat pekerjaan dan hasilnya</a></p> : <ul>{j.points.map((p) => <li>{p}</li>)}</ul>}
         </div>
       </li>
     );

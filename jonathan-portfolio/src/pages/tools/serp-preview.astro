@@ -111,11 +111,11 @@ import FitInput from '../../components/FitInput.astro';
   draw();
 </script>
 <style>
-  .serp { border: 1.5px solid var(--line); border-radius: 16px; padding: 22px 24px; font-family: Arial, Helvetica, sans-serif; color: #1f1f1f; overflow-wrap: anywhere; }
+  .serp { border: 1.5px solid var(--line); border-radius: 16px; padding: 22px 24px; background: #fff; font-family: Arial, Helvetica, sans-serif; color: #1f1f1f; overflow-wrap: anywhere; }
   .serp.mobile { max-width: 380px; }
   .site { display: flex; gap: 12px; align-items: center; font-size: 12px; line-height: 1.4; }
   .site b { display: block; font-weight: 400; font-size: 14px; }
-  .icon { width: 28px; height: 28px; border-radius: 50%; background: var(--lavender); flex: none; }
+  .icon { width: 28px; height: 28px; border-radius: 50%; background: #dcdcff; flex: none; }
   .s-title { color: #1a0dab; font-size: 20px; line-height: 1.3; margin: 8px 0 4px; }
   .s-desc { font-size: 14px; line-height: 1.58; color: #474747; max-width: 600px; }
   .meter-label { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
@@ -124,7 +124,7 @@ import FitInput from '../../components/FitInput.astro';
   .meter i.over { background: #c2264b; }
   .checks :global(li) { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
   .checks :global(li.idle) { display: block; color: var(--ink-soft); border: 0; }
-  .checks :global(.ok b) { color: #1c6b45; }
-  .checks :global(.fix b) { color: #b01f42; }
+  .checks :global(.ok b) { color: var(--good); }
+  .checks :global(.fix b) { color: var(--bad); }
   .copy { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 </style>

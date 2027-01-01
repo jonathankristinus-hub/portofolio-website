@@ -1,5 +1,7 @@
-// Semua identitas dan kontak ada di sini. Ubah sekali, berubah di seluruh situs.
-export const person = {
+import { cms } from './cms.js';
+
+// Identitas dan kontak bawaan. Kalau CMS sudah terhubung, isian di menu Website yang dipakai.
+export const local = {
   name: 'Jonathan Kristinus',
   role: 'SEO Specialist',
   city: 'Tangerang',
@@ -17,6 +19,8 @@ export const person = {
   ],
 };
 
+export const person = { ...local, ...cms.person };
+
 export const nav = [
   { href: '/clients/', label: 'Clients' },
   { href: '/services/', label: 'Services' },
@@ -24,7 +28,7 @@ export const nav = [
   { href: '/articles/', label: 'Articles' },
 ];
 
-export const jobs = [
+export const localJobs = [
   {
     company: 'Xerum Group', role: 'SEO Specialist Staff', start: '2021-11', end: '2022-08',
     period: 'Nov 2021 sampai Agu 2022',
@@ -33,16 +37,12 @@ export const jobs = [
   {
     company: 'SUN Education Group', role: 'SEO Specialist Officer', start: '2022-10', end: '2026-09',
     period: 'Okt 2022 sampai Sep 2026',
-    points: [
-      'Menjaga trafik organik, puncaknya sekitar 200 ribu sesi per bulan',
-      'Technical SEO: struktur situs, metadata, Core Web Vitals',
-      'Mengelola 20+ Google Business Profile',
-      'Riset keyword, strategi konten, dan link building',
-    ],
+    points: [], more: '/clients/sun-education/',
   },
   {
     company: 'PT Platinum Adi Sentosa', role: 'SEO Content Writer, freelance', start: '2024-01', end: null,
     period: 'Jan 2024 sampai sekarang',
-    points: ['7 artikel SEO per bulan tentang ikan hias', 'Tiga artikel tampil sebagai sumber Ringkasan AI Google'],
+    points: [], more: '/clients/platinum-adi-sentosa/',
   },
 ];
+export const jobs = cms.jobs ?? localJobs;

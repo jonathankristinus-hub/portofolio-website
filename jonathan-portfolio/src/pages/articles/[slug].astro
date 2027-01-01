@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
+import Prose from '../../components/Prose.astro';
 import { ids } from '../../lib/schema.js';
 export async function getStaticPaths() {
   return (await getCollection('articles')).map((article) => ({ params: { slug: article.id }, props: { article } }));
@@ -25,11 +26,11 @@ const schema = [{
     <p class="by">Oleh <a href="/#pengalaman" style="color:#fff">Jonathan Kristinus</a>, SEO Specialist. <time datetime={iso(data.updated ?? data.published)}>{data.updated ? 'Diperbarui ' : ''}{date(data.updated ?? data.published)}</time></p>
   </PageHead>
   <div class="wrap layout">
-    <nav aria-label="Isi artikel"><p>Isi artikel</p><ul>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ul></nav>
-    <article class="prose">
+    {toc.length ? <nav aria-label="Isi artikel"><p>Isi artikel</p><ul>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ul></nav> : <div></div>}
+    <Prose>
       <Content />
       {data.related && <p class="related">{data.related.text} <a href={data.related.href}>{data.related.label}</a></p>}
-    </article>
+    </Prose>
   </div>
 </Base>
 <style>
@@ -40,20 +41,7 @@ const schema = [{
   nav li { padding: 6px 0; }
   nav ul { position: sticky; top: 24px; }
   nav li a { color: var(--ink-soft); text-decoration: none; }
-  nav li a:hover { color: var(--indigo); text-decoration: underline; }
-  .prose { max-width: 68ch; }
-  .prose :global(> *) { margin-block: 0 1.1em; }
-  .prose :global(h2) { font-size: 1.85rem; margin-top: 1.7em; margin-bottom: 0.5em; }
-  .prose :global(h2:first-child) { margin-top: 0; }
-  .prose :global(> p:first-child) { font-size: 1.25rem; line-height: 1.5; }
-  .prose :global(ul), .prose :global(ol) { padding-left: 1.3em; }
-  .prose :global(ul) { list-style: disc; }
-  .prose :global(ol) { list-style: decimal; }
-  .prose :global(li) { padding: 3px 0; }
-  .prose :global(li::marker) { color: var(--indigo); }
-  .prose :global(table) { font-size: 0.97rem; display: block; overflow-x: auto; }
-  .prose :global(td), .prose :global(th) { min-width: 120px; }
-  .prose :global(code) { background: var(--mist); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+  nav li a:hover { color: var(--link); text-decoration: underline; }
   .related { background: var(--lavender); padding: 20px 24px; border-radius: 12px; margin-top: 2em !important; }
   @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-top: 40px; } nav ul { position: static; } }
 </style>

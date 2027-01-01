@@ -38,11 +38,11 @@ export const conversions = [
 ];
 
 export const aiOverviews = [
-  { client: 'SUN Education', queries: [
+  { slug: 'sun-education', queries: [
     { q: 'biaya hidup singapura' }, { q: 'universitas terbaik australia' },
     { q: 'syarat kuliah luar negeri' }, { q: 'agen kuliah ke inggris' },
   ] },
-  { client: 'PT Platinum Adi Sentosa', queries: [
+  { slug: 'platinum-adi-sentosa', queries: [
     { q: 'menjaga arwana tetap agresif', url: 'https://platinumadisentosa.com/7-langkah-menjaga-arwana-tetap-agresif-dan-berwibawa/' },
     { q: 'masalah pencernaan koi', url: 'https://platinumadisentosa.com/8-masalah-pencernaan-koi-dan-solusinya/' },
     { q: 'perawatan ikan manfish', url: 'https://platinumadisentosa.com/perawatan-ikan-manfish-yang-tepat/' },

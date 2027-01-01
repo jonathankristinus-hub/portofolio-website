@@ -35,13 +35,13 @@ const pct = (n) => `±${n}%`;
   .seg { position: relative; flex-basis: 0; display: flex; align-items: center; padding-left: 10px; min-width: 0; }
   .seg:last-of-type { border-radius: 0 4px 4px 0; }
   .seg b { font-weight: 600; font-size: 0.95rem; }
-  .s0 { background: #1c1ca8; color: #fff; }
-  .s1 { background: #4646f6; color: #fff; }
-  .s2 { background: #7a7af7; color: var(--ink); }
-  .s3 { background: #a5a5ec; color: var(--ink); }
-  .tip { position: absolute; bottom: calc(100% + 8px); left: 0; white-space: nowrap; background: var(--ink); color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 0.9rem; opacity: 0; pointer-events: none; z-index: 2; }
+  .s0 { background: var(--q0); color: var(--on-q0); }
+  .s1 { background: var(--q1); color: var(--on-q1); }
+  .s2 { background: var(--q2); color: var(--on-q2); }
+  .s3 { background: var(--q3); color: var(--on-q3); }
+  .tip { position: absolute; bottom: calc(100% + 8px); left: 0; white-space: nowrap; background: var(--solid); color: var(--on-solid); padding: 6px 12px; border-radius: 6px; font-size: 0.9rem; opacity: 0; pointer-events: none; z-index: 2; }
   .seg:nth-child(n + 3) .tip { left: auto; right: 0; }
   .seg:hover .tip, .seg:focus-visible .tip { opacity: 1; }
   details { margin-top: -4px; }
-  summary { padding: 8px 0; color: var(--indigo-deep); font-weight: 600; }
+  summary { padding: 8px 0; color: var(--link-deep); font-weight: 600; }
 </style>

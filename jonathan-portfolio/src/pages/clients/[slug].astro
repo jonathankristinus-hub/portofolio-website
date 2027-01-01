@@ -1,0 +1,12 @@
+---
+import Client from '../../components/clients/Client.astro';
+import SunEducation from '../../components/clients/SunEducation.astro';
+import PlatinumAdiSentosa from '../../components/clients/PlatinumAdiSentosa.astro';
+import { clients } from '../../data/clients.js';
+export const getStaticPaths = () => clients.map((client) => ({ params: { slug: client.slug }, props: { client } }));
+// Klien dengan grafik khusus. Klien lain memakai halaman umum.
+const special = { 'sun-education': SunEducation, 'platinum-adi-sentosa': PlatinumAdiSentosa };
+const { client } = Astro.props;
+const Page = special[client.slug] ?? Client;
+---
+<Page client={client} />

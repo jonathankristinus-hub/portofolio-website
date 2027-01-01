@@ -1,0 +1,10 @@
+---
+// Logo klien. Tanpa file logo, namanya yang ditampilkan.
+const { client, alt = '' } = Astro.props;
+---
+<span class="client-logo">{client.logo ? <img src={client.logo} alt={alt} width={client.logoSize?.[0] ?? 290} height={client.logoSize?.[1] ?? 67} /> : <b aria-hidden={alt ? undefined : 'true'}>{client.short}</b>}</span>
+<style>
+  .client-logo { display: flex; align-items: center; min-height: 67px; }
+  img { max-height: 90px; width: auto; }
+  b { font-size: 1.7rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: var(--ink); }
+</style>

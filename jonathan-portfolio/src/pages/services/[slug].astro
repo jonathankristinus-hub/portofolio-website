@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
 import { services } from '../../data/services.js';
+import { clients } from '../../data/clients.js';
 import { ids } from '../../lib/schema.js';
 export function getStaticPaths() {
   return services.map((service) => ({ params: { slug: service.slug }, props: { service } }));
@@ -25,7 +26,7 @@ const schema = [{
     </div>
   </section>
   <section class="proof">
-    <div class="wrap cols"><h2>Pengalaman terkait</h2><p>{s.proof} <a href="/#hasil">Lihat datanya</a></p></div>
+    <div class="wrap cols"><h2>Pengalaman terkait</h2><p>{s.proof} {clients.some((c) => s.proofLink === `/clients/${c.slug}/`) && <a href={s.proofLink}>Lihat datanya</a>}</p></div>
   </section>
   <section class="section">
     <div class="wrap cols">

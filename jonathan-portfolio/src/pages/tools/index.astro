@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
 import PageHead from '../../components/PageHead.astro';
 import { tools } from '../../data/tools.js';
 ---
@@ -7,15 +8,15 @@ import { tools } from '../../data/tools.js';
   <PageHead title="Free Tools untuk pekerjaan SEO sehari-hari" lead="Langsung pakai, tidak perlu daftar. Teks yang Anda ketik atau tempel tetap di browser Anda." />
   <ul class="wrap">
     {tools.map((t) => (
-      <li><h2><a href={`/tools/${t.slug}/`}>{t.name}</a></h2><p>{t.summary}</p></li>
+      <li><h2 class="with-icon"><span class="tile"><Icon name={t.slug} /></span><a href={`/tools/${t.slug}/`}>{t.name}</a></h2><p>{t.summary}</p></li>
     ))}
   </ul>
 </Base>
 <style>
   ul { padding-block: 24px 72px; }
-  li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 12px 48px; align-items: baseline; padding: 38px 0; border-bottom: 1px solid var(--line); }
+  li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 12px 48px; align-items: center; padding: 38px 0; border-bottom: 1px solid var(--line); }
   li:last-child { border: 0; }
-  h2 a { color: var(--indigo); text-decoration: none; }
+  h2 a { color: var(--link); text-decoration: none; }
   h2 a:hover { text-decoration: underline; }
   p { font-size: 1.2rem; }
   @media (max-width: 760px) { li { grid-template-columns: minmax(0, 1fr); } }
